@@ -687,7 +687,29 @@ UtrechtTool · Física Médica
 </div>
 </div></div>
 <aside class="notes">
-<p>Esta diapositiva cierra el círculo entre la RM y el CAD. El punto <code>KP0</code> no es una posición en el paciente, sino una flecha fija del aplicador: restamos el pivote medio de bisagras <code>(0; 14; 0)</code> mm a la posición fija de <code>OV1</code> en <code>SpT</code> <code>(174,5; 0; −21,0)</code> mm y obtenemos el vector nominal <code>q₀ = (174,5; −14,0; −21,0)</code> mm (<code>176,32 mm</code> de largo). Nota técnica: <code>Z = −21,0 mm</code> es la separación lateral derecha respecto al eje central (<code>OV2</code> está en <code>Z = +0,8 mm</code>, a <code>21,8 mm</code>). El promedio de las 6 flechas <code>q̄_u</code> mide <code>176,39 mm</code> — justamente el brazo de palanca de la siguiente diapositiva.</p>
+<p>Esta diapositiva cierra el círculo entre la RM y el CAD. El punto <code>KP0</code> no es una posición en el paciente, sino una flecha fija del aplicador: restamos el pivote medio de bisagras <code>(0; 14; 0)</code> mm a la posición fija de <code>OV1</code> en <code>SpT</code> <code>(174,5; 0; −21,0)</code> mm y obtenemos el vector nominal <code>q₀ = (174,5; −14,0; −21,0)</code> mm (<code>176,32 mm</code> de largo). Nota técnica: <code>Z = −21,0 mm</code> es la separación lateral derecha respecto al eje central (<code>OV2</code> está en <code>Z = +0,8 mm</code>, a <code>21,8 mm</code>). El promedio de las 6 flechas <code>q̄_u</code> mide <code>176,39 mm</code> — justamente el brazo de palanca que veremos enseguida.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="alineación-kabsch-svd-sobre-el-aplicador-completo" class="slide level2">
+<h2>Alineación Kabsch SVD sobre el aplicador completo</h2>
+<div class="anim-frame">
+  <video controls="" preload="metadata" playsinline="" poster="assets/anim/Escena06_AlineacionKabschCompleta_poster.png">
+    <source src="assets/anim/Escena06_AlineacionKabschCompleta.mp4" type="video/mp4">
+  </video>
+</div>
+<p><span class="anim-caption">Clip silencioso (<code>Escena06_AlineacionKabschCompleta</code>, ~24 s, 1080p60) · CAD real Elekta (0 PHI) · pose inicial ilustrativa (+18°, 23 mm) + cifras reales <code>Val-A</code>.</span></p>
+<aside class="notes">
+<p>Esta es la intuición física completa de Kabsch SVD <span class="citation" data-cites="Lawrence2019">(<a href="#/referencias-bibliográficas" role="doc-biblioref" onclick="">Lawrence et&nbsp;al. 2019</a>)</span> sobre las 7 mallas CAD reales de Elekta (<code>UtrechtConfiguration.json</code>, 0 PHI; sonda IU por debajo de los colpostatos). Dentro del campo de visión de la RM solo vemos las 6 balizas <code>KP0–KP5</code>, cuyo radio refleja su peso real en el ajuste (<code>OV1/OV2</code>: 30 % cada uno; tallos: 15 %; <code>IU base</code>: 7 %; <code>IU medio</code>: 3 %). El soporte trasero y el pivote <code>(0; 14; 0) mm</code> quedan <strong>fuera</strong> de la imagen. Partimos de una pose ilustrativa exagerada (+18°, 23 mm) para que el encaje sea evidente desde el fondo de la sala: primero se trasladan ambos centros de masas ponderados hasta coincidir — vector t —, y después gira el sólido indeformable alrededor del centroide clavado (<code>R = V Uᵀ ∈ SO(3)</code>, 0 pesos entrenables) hasta hacer <em>«click»</em> sobre las 6 balizas — residuo SVD exacto <code>&lt; 10⁻¹⁴ mm</code> —. Como la pieza es rígida, al encajar las 6 balizas dentro de la RM el soporte externo queda alineado automáticamente (<code>Val-A</code> real: <code>5,95° → 0,33°</code>, pivote <code>17,0 → 1,3 mm</code>).</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
