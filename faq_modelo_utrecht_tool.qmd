@@ -1,0 +1,183 @@
+---
+title: "FAQ Técnico del Modelo — UtrechtTool"
+subtitle: "Preguntas frecuentes sobre la evolución v1 → v2, geometría rígida, refinador local, bisagras y Etapa 2 (commit d1f7d71)"
+author: "UtrechtTool · Física Médica"
+date: "2026-12-27"
+lang: es
+format:
+  html:
+    theme: cosmo
+    css: guia_orador.css
+    toc: true
+    toc-depth: 2
+    toc-title: "Preguntas"
+    number-sections: false
+    embed-resources: true
+    html-math-method:
+      method: katex
+      url: assets/katex/
+---
+
+::: {.callout-note}
+**Propósito de este documento**
+
+El modelo `UtrechtTool` ha evolucionado bastante desde su primera versión (ResNet global en variedades Riemannianas) hasta la arquitectura actual (`heatmap_kabsch` + `pose_refiner.py` + `NeedleTrajectoryNet` V4). Este FAQ responde en lenguaje directo las dudas conceptuales y técnicas que suelen surgir al estudiarlo o defenderlo ante físicos médicos.
+
+Enlaces relacionados: [Presentación Reveal.js](presentacion.html) · [Guía exhaustiva diapositiva a diapositiva](guia_orador_utrecht_tool.html).
+:::
+
+## A. Evolución del modelo (v1 → v2) y papel de `geomstats`
+
+### 1. Antes se extraían características y se minimizaba una distancia en una variedad Riemanniana para obtener la pose. ¿Qué pasa ahora?
+
+Cambió la filosofía de raíz en la **Etapa 1** (`training/models.py`, commit `e08cb2d`):
+
+- **Antes (v1 — `monai_resnet18` / `simple_resnet`):** una ResNet 3D con canales `CoordConv` comprimía toda la RM a un vector global y las cabezas densas (head_rotation, head_translation) predecían **directamente** $R \in \mathrm{SO}(3)$ y $\mathbf{t}_{\text{pivot}} \in \mathbb{R}^3$ minimizando la distancia geodésica $\mathrm{SO}(3)$ y la traslación del pivote lejano (Z ≈ −188 mm).
+- **Ahora (v2 — `heatmap_kabsch`):** la pose global $(R, \mathbf{t}_{\text{base}})$ **ya no sale de una capa densa**. La `UNet 3D` localiza **6 puntos clave visibles dentro del FOV** minimizando dos pérdidas locales: `l_kp_coord` (`SmoothL1` en mm) y `l_kp_hm` (divergencia KL contra gaussianas 3D). Luego se corta el gradiente con `.detach()` (lines `613` y `626` de `models.py`) y **Kabsch SVD** calcula $R$ en forma cerrada (`0` pesos).
+
+La pérdida geodésica `l_rot` en $\mathrm{SO}(3)$ sigue calculándose hoy, pero actúa como **métrica de seguimiento** y no entrena la `UNet 3D`.
+
+### 2. ¿Por qué abandonamos el primer modelo v1?
+
+Por cinco limitaciones reales observadas durante el desarrollo:
+
+1. **Pivote fuera del FOV y saturación:** el soporte está a **`176,39 mm`** del núcleo de ovoides. Una `tanh` inicial en `±30 mm` saturaba gradientes (`4,87 mm`, `6,75°`); incluso sin ella, predecir un punto invisible fuera de la imagen es muy mal condicionado.
+2. **FOV axial insuficiente (64 mm):** a `1 mm` isotrópico (160×160×64) se cortaba el soporte; se pasó a `(1,0; 1,0; 2,25) mm` (144 mm en Z).
+3. **Dependencia de `CoordConv`:** los canales de coordenadas absolutas dificultaban generalizar ante desplazamientos pélvicos de `30–45 mm`.
+4. **Memorización vía `proto_bank`:** el banco de prototipos ocultaba si la red generalizaba o reconocía pacientes ya vistos.
+5. **Sesgo hacia `R_fallback` en `head_rot6d_delta`:** incluso dentro de `heatmap_kabsch`, la rama angular densa daba mediana `6,13°` (`17,15 mm` pivote), mientras que Kabsch SVD uniforme la bajó a **`1,73°`** (`3,14 mm` pivote) en los 14 casos (ep80).
+
+### 3. ¿Dónde se sigue usando `geomstats`?
+
+- **En el esquema de datos y la rama legada:** `targets_geomstats.npz` mantiene `"schema_version": "1.0-geomstats"`, y la rama legada `not use_heatmap_kabsch and rotation_mode != "ortho6d"` (models.py:676) llama a `self.SO3.exp_from_identity`.
+- **En el pipeline activo (`heatmap_kabsch` y `V4`):** todas las operaciones geométricas y geodésicas (`atan2`, `torch.linalg.svd`, Rodrigues, `L_SO(2)`, `L_SO(3)`) corren en **PyTorch puro** para estabilidad numérica en *autograd* y velocidad en CPU.
+
+### 4. Si la `UNet 3D` (~2,88 M) tiene más parámetros que la ResNet v1 (~0,77 M), ¿por qué generaliza mejor?
+
+Porque la **tarea está mucho mejor planteada y es equivariante a traslación**: solo usa 4 canales físicos locales (`mri`, `dark`, `bright`, `grad`), comparte filtros convolucionales en todo el volumen y únicamente localiza 6 estructuras visibles en la RM. La geometría rígida y la rotación 3D las resuelve gratis Kabsch SVD.
+
+---
+
+## B. Etapa 1: 6 puntos clave, Kabsch SVD, origen y conectores JSON
+
+### 5. ¿La parte densa es Kabsch SVD y el refinador local?
+
+**No — es justo al revés.** Conviene distinguir cuatro piezas:
+
+| Pieza | ¿Tiene `nn.Linear`? | Pesos | Rol |
+| :--- | :---: | :---: | :--- |
+| **`KeypointHeatmapUNet3D`** | No (convolucional) | `2.682.486` | Produce 6 mapas de calor 3D → DSNT saca `KP0–KP5`. |
+| **`Kabsch SVD`** | No (álgebra lineal) | **`0`** | Calcula `R ∈ SO(3)` a partir de los 6 puntos. |
+| **`pose_refiner.py`** | No (determinista) | **`0`** | Encaja la pose sobre decenas de muestras reales de contraste en lúmenes. |
+| **Parte densa (MLPs)** | **Sí** | `379.666` | `local_feat_proj` + FiLM + cabezas locales: bisagras (head_hinges, 66.178), cinemática IU (head_iu_kinematics, 34.307), micro-residuo ±3 mm (head_centroid_residual, 33.155), `head_dummy`, `head_tips` y `head_rot6d_delta` *(solo diagnóstico)*. *(Real `ep80` con `feature_dim=512`; + `1` de `log_dsnt_temp` → **`3.062.153`**.)* |
+
+### 6. ¿Qué objeto matemático es cada uno de los 6 puntos clave y cómo se calcula uno?
+
+Cada punto $\hat{\mathbf{p}}_k$ es un **vector continuo de coordenadas físicas $\hat{\mathbf{p}}_k \in \mathbb{R}^3$** (en milímetros, marco `RAS_centered`), **no** un vóxel entero. Para `KP0` (centro de `OV1`), por ejemplo:
+
+1. La `UNet 3D` produce un volumen de *logits* $z_0(i,j,l)$ sobre una rejilla de **`80 × 80 × 32` celdas de `2,0 × 2,0 × 4,5 mm`**.
+2. Una `softmax` 3D con temperatura aprendible $\tau \in [0{,}5; 10{,}0]$ (inicializada en `2,0`) lo convierte en probabilidad: $P_0(i,j,l) = \exp(\tau z_0) / \sum \exp(\tau z_0)$.
+3. **DSNT** calcula su centro de masas continuo y derivable: $\hat{\mathbf{p}}_0 = \sum_{i,j,l} P_0(i,j,l)\,(x_i, y_j, z_l)$.
+
+### 7. ¿Los 6 puntos son «centros de masas» de piezas físicas?
+
+- **Como cálculo matemático (DSNT):** sí, los 6 son el centro de masas *de su mapa de probabilidad 3D*.
+- **Como significado físico:** solo **2 de los 6** (`KP0`, `KP1`) coinciden con el centro físico de un objeto (los ovoides `OV1` y `OV2`). `KP2` y `KP3` son marcas geométricas en los tallos (`24 mm` caudal), y `KP4` y `KP5` son dos estaciones sobre la sonda IU (base cervical y tramo uterino medio, `30 mm` más arriba). Imagínalos como **6 chinchetas clavadas en sitios conocidos del aplicador**.
+
+### 8. ¿Kabsch SVD busca el plano que contiene los 6 puntos?
+
+**No.** Busca la **rotación rígida 3D exacta** $R \in \mathrm{SO}(3)$ que alinea lo mejor posible los 6 puntos detectados en la RM con sus 6 posiciones conocidas en el CAD (CANONICAL_KPS_SPT_MM). Que los 6 puntos resulten casi coplanares ($s_3 = 0{,}988\text{ mm}$ frente a $s_1 = 55{,}754\text{ mm}$, $s_3/s_1 = 0{,}0177$) es una consecuencia de la forma del aplicador, no lo que busca el algoritmo — y explica por qué un pequeño error fuera del plano afecta al giro.
+
+### 9. ¿Qué relación tiene la rotación $R$ con la posición del «0» del aplicador completo?
+
+Es una ecuación exacta de cuerpo rígido (training/models.py:625-633):
+
+$$\mathbf{t}_{\text{pivot}} = \bar{\mathbf{p}}_{\text{anchor}} - R\,\bar{\mathbf{q}}_u$$
+
+donde $\bar{\mathbf{q}}_u = (175{,}5;\; -14{,}5;\; -10{,}1)\text{ mm}$ es el vector fijo del CAD desde el pivote medio de bisagras (PIVOT_LOCAL_SPT_MM = 0, 14, 0) hasta el centroide de las 6 chinchetas ($\|\bar{\mathbf{q}}_u\| = 176{,}39\text{ mm}$).
+
+Imagina una **varilla rígida de `176,39 mm`** clavada en los ovoides ($\bar{\mathbf{p}}$): $R$ la orienta y su extremo libre es el «0» del aplicador. Aunque $\bar{\mathbf{p}}$ tuviera error `0,0 mm`, un giro erróneo $\Delta\theta$ mueve el «0» en $2 \times 176{,}39 \times \sin(\Delta\theta/2)$: **`5,95° → ~18,3 mm`** (medidos `17,01 mm` en `Val-A`) y **`0,33° → ~1,0 mm`** (medidos `1,30 mm`).
+
+### 10. ¿Cada centroide tiene su propia transformación al origen sacada de `UtrechtConfiguration.json`?
+
+Casi: conviene separar **dos niveles distintos**:
+
+1. **En la Etapa 1 (models.py):** los 6 puntos `CANONICAL_KPS_SPT_MM` son **6 vectores 3D fijos** ya expresados en el marco local del soporte (SpT), y **una única** transformación rígida $(R, \mathbf{t}_{\text{pivot}})$ los lleva todos a la RM ($\mathbf{p}_k = R\mathbf{q}_k + \mathbf{t}_{\text{pivot}}$).
+2. **En `Jupyter/UtrechtConfiguration.json`:** sí están las **transformaciones homogéneas `4×4` $\mathrm{SE}(3)$** entre piezas físicas (`OVOID1FIX`, `OVOID2FIX`, `OVOIDRI_15/20/25/30`, `OVOIDLE_15/20/25/30`, `IUBRAKES`, `IUFIX_<ref>` y `RotIU_<ref>`). Sirven en `dataset_exporter.py` (construcción del *ground truth*) y en `UtrechtTool.py` (ensamblaje CAD en 3D Slicer y extracción de los conectores $\mathrm{SE}(3)$ de cada aguja para la Etapa 2).
+
+### 11. ¿Por qué no se usaron 10 puntos clave — `kps10_3d` — para evitar la cuasi-planaridad?
+
+Se probó en ablación estricta 5-fold CV por paciente (80 épocas/pliegue). Aunque `SV₃` subió de `0,99` a `19,83 mm`, los 4 puntos adicionales (caras anterior/posterior de ovoides) caían en bordes con poco contraste frente al tejido blando y **empeoraron** tanto el ángulo (8,22° → 8,95°) como el pivote (19,79 → 23,37 mm). Por eso se descartó `kps10_3d` y se apostó por `pose_refiner.py`.
+
+---
+
+## C. Refinamiento local, ligaduras mecánicas y cabezas densas (bisagras, IU, FiLM)
+
+### 12. ¿Cómo funciona `pose_refiner.py` si no tiene ninguna red neuronal?
+
+Es un **imán geométrico determinista** (`~0,2 s` en CPU) que usa **decenas de puntos a lo largo de los 3 lúmenes reales** (`O1`, `O2`, `IU`) en lugar de solo 6 chinchetas:
+
+1. Normaliza la RM por percentiles `[1, 99]` a `[0, 1]`.
+2. En cada punto $\mathbf{p}_i$, abre un disco perpendicular a la tangente del tubo y evalúa el contraste **pico-menos-anillo** con **8 puntos en un collar de `2,8 mm`**: $S(\mathbf{c}) = s\,(I_c - I_{\text{anillo}}) - 0{,}015\,\text{dist}$ (`s=+1` *dummies* acuosos, `s=−1` vacío/aire), exigiendo `S >= 0,25`.
+3. Alinea los picos con **Kabsch SVD robusto (IRLS, 2 pasadas)**: rebaja pesos según $1/(1 + (r_i / (1{,}5\,\mathrm{med}))^2)$ y **pone peso cero** a *outliers* duros con $r_i > 3{,}5\,\mathrm{med}$ (bordes de vejiga/recto).
+4. Repite de forma *coarse-to-fine*: **`8,5 → 5,5 → 3,2 → 1,8 mm`**, acotado a `15°` y `12 mm`.
+5. **Puerta de seguridad final** (sobre RM sin suavizar): solo acepta si `final_contrast > init_contrast + 0,02`, `final_contrast >= 0,25` y `n_valid >= 6`. Si no, devuelve la identidad (nunca empeora el *warm-start*).
+
+En los 14 casos perturbados redujo la mediana de **`5,97° → 0,35°`** y la punta IU de **`6,18 → 0,88 mm`**, con **`0` falsos positivos** (rechazó limpiamente `081111`).
+
+### 13. ¿Seguimos respetando las ligaduras mecánicas entre las piezas del aplicador?
+
+**Sí, en los 4 niveles:**
+
+1. **Entrenamiento — `decode_forward_kinematics`:** bisagras de ovoides fijas en `+Y` (OVOID1FIX, OVOID2FIX), cinemática cilíndrica + micro-*pitch* de la IU en `IUFIX`/`IUBRAKES`.
+2. **Kabsch SVD y `pose_refiner.py`:** una única matriz rígida $T \in \mathrm{SE}(3)$ para todo el conjunto; desde `d1f7d71`, el refinador preserva además el *roll* y *pitch* IU.
+3. **Etapa 1 → Etapa 2:** cada aguja nace anclada ($z'=0, a_0=0$) y tangente ($a_1=0$) a su canal del ovoide.
+4. **3D Slicer — `UtrechtTool.py`:** ensambla todas las mallas multiplicando las matrices `4×4` de `UtrechtConfiguration.json`.
+
+### 14. ¿Cómo funcionan las bisagras `head_hinges`, FiLM y el resto de cabezas densas?
+
+Primero, **`local_feat_proj`**, de 210 a 512 canales en `ep80` real, resume **solo información local e invariante a traslación**: `kp_pooled` (6 × 32 = 192 características en los 6 puntos) + `p_c_norm` (6 × 3 = 18 posiciones relativas / 30 mm).
+
+Después, **`head_dummy`** estima si hay *dummies* acuosas (BCE, weight = 0,1; 50 % *teacher forcing* en `train.py:80`) y dos capas lineales **`film_gamma` y `film_beta`** (inicializadas a cero) modulan el vector: $\mathbf{f}_{\mathrm{mod}} = \mathbf{f}\odot(1+\gamma)+\beta$. A partir de ahí (conteos reales **`feature_dim=512`**):
+
+- **`head_hinges` — `512→128→2`, 66.178 params, activa:** predice $(\theta_1, \theta_2)$ en radianes para las bisagras `OVOID1FIX`/`OVOID2FIX` (eje `+Y`), entrenada con pérdida geodésica circular **`L_SO(2)`** (weight_hinge = 0,5) más `l_kin` (0,05).
+- **`head_iu_kinematics` — `530→64→3`, 34.307 params, activa:** recibe `feat_mod` + **`local_res`** (18 residuos geométricos $R^\top\mathbf{p}_c - \mathbf{q}_c$ en SpT). Predice `slide_mm` (×15 mm, peso efectivo 0,05/mm), `roll_rad` (×π/4, peso efectivo 0,50/rad en `L_SO(2)`) y `pitch_delta_rad` (`tanh × ±5°`, peso efectivo 1,00/rad en `SmoothL1`). Se enmascara con `iu_kinematics_valid`.
+- **`head_centroid_residual` — `512→64→3`, 33.155 params, activa:** micro-corrección local `tanh × 3,0 mm` sobre $\bar{\mathbf{p}}_u$ antes de restar $R\bar{\mathbf{q}}_u$, entrenada por `l_trans` + `l_kin` (0,05 cada una).
+- **`head_tips` — `512→64→3`, 33.027 params, legada:** avances de punta `TipO1, TipO2, TipIU`.
+- **`head_rot6d_delta` — `530→128→6`, 68.998 params, diagnóstico:** se mantiene solo por compatibilidad de `state_dict`; hoy `R_SO3 = R_kabsch`.
+
+*(Detalle técnico real: en `training/losses.py:238-240`, `model_decoder` recibe `iu_kinematics=None`, así que `l_kin` regulariza soporte + bisagras, mientras `l_iu_kin` supervisa la cinemática IU.)*
+
+---
+
+## D. Etapa 2 (agujas), auditoría sin fuga y uso clínico
+
+### 15. ¿Por qué la Etapa 2 usa una parábola con `a₁ = 0` y fusión Bayesiana con `σ_PVE`?
+
+- Como cada aguja intersticial sale rígidamente guiada por su canal del ovoide, se cumple $x'(0)=y'(0)=0$ y $dx'/dz'(0)=dy'/dz'(0)=0$ (voladizo $a_1 = 0$). Solo hay que estimar la curvatura $a_2$, evitando que la red aprenda rectas arbitrarias.
+- La longitud de arco de una parábola $a_2 z^2$ tiene primitiva cerrada $F(u)=\tfrac{1}{2}(u\sqrt{1+u^2}+\operatorname{arcsinh}u)$ dividida por **`2 a₂`** (cuidado: `MANUAL_TECNICO.md` §3.5 tenía una errata con `4 a₂`, pero el código `needle_models.py` es exacto). Se invierte con Newton-Raphson.
+- Al fusionar la regla de quirófano (`L_tool`, $\sigma_{\text{tool}} = 2{,}5\text{ mm}$) con la estimación visual de la RM, se acota la incertidumbre mínima por el **efecto de volumen parcial (PVE)** del espesor de corte ($\sigma_{\text{PVE}} = \sigma_{L,\text{slice}} / \sqrt{12}$, varianza de una distribución uniforme).
+
+### 16. ¿Por qué cayó el titular del `94,4%` de noviembre de 2026 a `34,5%` en la auditoría?
+
+Porque la evaluación antigua presentaba **fuga de datos (*data leakage*)** y un `proto_bank` memorizado; además, dos carpetas de RM eran idénticas byte a byte (`MD5 c3b081efc1a2e0b0fbcb3995e8c37751`, dejando **14 RM únicas y 84 agujas activas**). En validación cruzada estricta **5-fold CV por paciente** (sin fuga), `V4` alcanza **`34,5%`** (≤2 mm, frente a `20,2%` del *baseline* `L_nom`), con error medio de punta **`3,32 mm`** (mediana **`2,48 mm`**, MTRE 1,39/1,05 mm). El `Fold 3`, con `6,19 mm`, concentra casos con retracción tisular severa, mientras que los Folds 1, 2, 4 y 5 rondan `2,25–3,17 mm`.
+
+### 17. ¿Cuál es el papel del radiofísico en el flujo clínico?
+
+**`human-in-the-loop` obligatorio.** La Etapa 1 (`~0,6–1,6 s` en CPU local, **0 PHI externo**) solo propone un *warm-start* que el radiofísico valida visualmente en axial/sagital/coronal y 3D antes de lanzar la Etapa 2 (`~0,84 s` para 6 agujas). Después se revisan los semáforos de QA (`|ΔL|`, $R_{\min}$, `RMSE`) antes de exportar `RTPLAN`. El caso de uso actual es **asistir y reducir variabilidad**, nunca reconstruir sin supervisión.
+
+### 18. ¿Por qué `sigma_tool` es `2,5 mm` si en documentos antiguos aparecía `5,17 mm`?
+
+`5,17 mm` salió de un análisis preliminar con solo 4 casos ($\Delta L = -5{,}34\text{ mm}$). Tras limpiar y auditar la cohorte completa de **14 RM / 84 agujas** ($\Delta L = -0{,}96 \pm 3{,}14\text{ mm}$, mediana `-0,04 mm`), el valor por defecto en V4 se ajustó a **`2,5 mm`** (configurable en la interfaz).
+
+### 19. ¿Por qué `models.py` da `2.875.529` parámetros y el checkpoint real `ep80` tiene `3.062.153`?
+
+Porque `training/models.py:342` tiene como valor por defecto `feature_dim=256`, mientras que `train.py:175`, `predict.py:81`, `eval_pose_5fold.py:112` y el checkpoint real `latest_applicator_model_heatmap_kabsch_ep80.pth` usan **`feature_dim=512`** (`local_feat_proj.0.weight` tiene forma `512 × 210`). Eso duplica los MLPs + FiLM de `193.042` a **`379.666`** parámetros (total: 2.682.486 + 1 + 379.666 = 3.062.153).
+
+### 20. ¿Qué ocurre en 3D Slicer con `iu_kinematics` que predice la red?
+
+`predict.py:155-162` sí exporta `iu_kinematics` — `slide_mm`, `roll_deg`, `pitch_delta_deg` —, pero en `UtrechtTool.py:3463-3504` (función `synthesizeIntracavitaryChannelsFromPose`) el cargador todavía lee `tip_shifts_mm['intrauterine']` y reinicia `RollIU`, `AngleIU` y `PitchIU` a `0,0`. En cambio, `iu_kinematics.py` (con la tabla oficial `ELEKTA_IU_POSE_DICT` y el *offset* `y = -45,0312577 mm` de `Ø4 mm`) y `pose_refiner.py` en `UtrechtTool.py:4041-4051` sí preservan los ángulos ya fijados. Todo el detalle quedó documentado en `UtrechtTool/doc/AUDITORIA_CABEZAS_DENSAS_BISAGRAS_E_IU.md`.
+
+### 21. ¿Se usa la U-Net 3D entera si no estamos segmentando órganos?
+
+**Sí.** `KeypointHeatmapUNet3D` (training/models.py:258-315) es una U-Net 3D residual propia y completa — *encoder* `24→48→96`, *bottleneck* `144` (cuyo `bot_pool` se ignora con `_` en `models.py:566`) y *decoder* con *skip connections* `96→48→32` — sobre la rejilla simétrica `80×80×32`. No segmenta órganos porque cambia la interpretación de la salida: en lugar de una máscara `sigmoid`/Dice por vóxel, su capa `Conv3d(32→6)` produce **6 nubes de probabilidad 3D** con `softmax` global sobre todo el volumen ($\sum_{i,j,l} P_k = 1$), entrenadas con divergencia KL contra gaussianas 3D + `SmoothL1` en mm. Además, sus 32 canales finales `feat_map` se reutilizan en esos 6 puntos para alimentar las cabezas de bisagras e IU.

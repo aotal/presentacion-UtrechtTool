@@ -1,0 +1,886 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  spanish,
+  10pt,
+]{beamer}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+
+\ifLuaTeX
+\usepackage[bidi=basic,shorthands=off]{babel}
+\else
+\usepackage[bidi=default,shorthands=off]{babel}
+\fi
+\ifLuaTeX
+  \usepackage{selnolig} % disable illegal ligatures
+\fi
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+
+
+\makeatletter
+\@ifpackageloaded{tcolorbox}{}{\usepackage[skins,breakable]{tcolorbox}}
+\@ifpackageloaded{fontawesome5}{}{\usepackage{fontawesome5}}
+\definecolor{quarto-callout-color}{HTML}{909090}
+\definecolor{quarto-callout-note-color}{HTML}{0758E5}
+\definecolor{quarto-callout-important-color}{HTML}{CC1914}
+\definecolor{quarto-callout-warning-color}{HTML}{EB9113}
+\definecolor{quarto-callout-tip-color}{HTML}{00A047}
+\definecolor{quarto-callout-caution-color}{HTML}{FC5300}
+\definecolor{quarto-callout-color-frame}{HTML}{acacac}
+\definecolor{quarto-callout-note-color-frame}{HTML}{4582ec}
+\definecolor{quarto-callout-important-color-frame}{HTML}{d9534f}
+\definecolor{quarto-callout-warning-color-frame}{HTML}{f0ad4e}
+\definecolor{quarto-callout-tip-color-frame}{HTML}{02b875}
+\definecolor{quarto-callout-caution-color-frame}{HTML}{fd7e14}
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Tabla de contenidos}
+\else
+  \newcommand\contentsname{Tabla de contenidos}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{Listado de Figuras}
+\else
+  \newcommand\listfigurename{Listado de Figuras}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{Listado de Tablas}
+\else
+  \newcommand\listtablename{Listado de Tablas}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figura}
+\else
+  \newcommand\figurename{Figura}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Tabla}
+\else
+  \newcommand\tablename{Tabla}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listado}
+\newcommand*\listoflistings{\listof{codelisting}{Listado de Listados}}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  pdftitle={IA + Física Geométrica para Braquiterapia Utrecht en RM},
+  pdfauthor={UtrechtTool · Física Médica},
+  pdflang={es},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{IA + Física Geométrica para Braquiterapia Utrecht en RM}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{Reconstrucción asistida en dos etapas: de la geometría
+analítica a la auditoría sin fuga}
+\author{UtrechtTool · Física Médica}
+\date{2026-12-27}
+\begin{document}
+\maketitle
+
+
+\section{Módulo 1: Contexto y
+Arquitectura}\label{muxf3dulo-1-contexto-y-arquitectura}
+
+{Módulo 1 · 0:45--4:00} {↓ Profundizar · → Siguiente módulo}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-note-color!10!white, colframe=quarto-callout-note-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{Nota}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Objetivo del módulo}
+
+Entender el reto clínico en RM T2 y por qué desacoplar en dos etapas
+compactas supera a una red monolítica.
+
+\end{tcolorbox}
+
+Arrancamos el recorrido en cuatro módulos navegables en 2D: con la
+flecha abajo entramos en cada tema y con la flecha derecha saltamos de
+módulo. Este primero sitúa el problema clínico y la arquitectura sin
+jerga de IA.
+
+\subsection{El reto clínico en braquiterapia IC/IS sobre RM
+T2}\label{el-reto-cluxednico-en-braquiterapia-icis-sobre-rm-t2}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Aplicador Utrecht:} tándem IU, ovoides y hasta 10 agujas
+  ProGuide en HDR.
+\item
+  \textbf{Digitalización manual:} incertidumbre de \textbf{2--5 mm} en
+  un gradiente dosimétrico extremo (\(^{192}\text{Ir}\)).
+\item
+  \textbf{Dos escalas opuestas:} soporte rígido en centímetros
+  vs.~agujas de \(1{,}6\text{ mm}\) (\(<0{,}01\%\) del volumen).
+\end{itemize}
+
+\textbf{Pregunta de esta charla (15 min)}
+
+¿Cómo acelerar la reconstrucción IC/IS usando \textbf{leyes geométricas
+y físicas} en vez de una caja negra?
+
+En braquiterapia ginecológica IC/IS con Utrecht sobre RM T2, pocos
+milímetros en la punta de un catéter alteran mucho la dosis local. No
+buscamos sustituir al radiofísico, sino construir un \emph{warm-start}
+auditable y local en CPU.
+
+\subsection{Desacoplar para no mezclar escalas: dos
+etapas}\label{desacoplar-para-no-mezclar-escalas-dos-etapas}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-tip-color!10!white, colframe=quarto-callout-tip-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-tip-color}{\faLightbulb}\hspace{0.5em}{Tip}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Puerta humana obligatoria:} la Etapa 1 exige validar los
+conectores en 3D Slicer antes de recortar las agujas en la Etapa 2.
+
+\end{tcolorbox}
+
+Partimos el problema en dos: primero localizamos el conjunto rígido
+intracavitario y lo refinamos con geometría determinista; el
+especialista valida en 3D Slicer; y solo entonces recortamos un pequeño
+cilindro alrededor de cada conector para reconstruir cada aguja. Todo
+ocurre en CPU local, sin enviar imágenes fuera del hospital.
+
+\subsection{Qué se entrena vs.~qué es geometría analítica
+exacta}\label{quuxe9-se-entrena-vs.-quuxe9-es-geometruxeda-analuxedtica-exacta}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1818}}
+  >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2273}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1818}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1818}}
+  >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2273}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Módulo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Pesos entrenables
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Entrada física
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Operadores exactos (\textbf{0 pesos})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+CPU
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Etapa 1} (heatmap\_kabsch) & \texttt{2.875.529} & 4 canales
+locales + FiLM & DSNT + \textbf{Kabsch SVD} (\(\text{SO}(3)\)) +
+bisagras \(\text{SO}(2)\) & \texttt{0,45–1,40\ s} \\
+\textbf{Paso 1b} (pose\_refiner.py) & \textbf{\texttt{0}} & Contraste
+\(\perp\) a \texttt{O1,\ O2,\ IU} & IRLS + Kabsch SVD en
+\(\text{SE}(3)\) & \textbf{\texttt{\textasciitilde{}0,20\ s}} \\
+\textbf{Etapa 2} (\texttt{NeedleTrajectoryNet} V4) & \texttt{202.214} &
+Canal RM + \texttt{i\_ctr,\ dI/dz,\ prior} & Voladizo (\(a_1=0\)) + arco
++ \textbf{MAP + PVE} & \texttt{\textasciitilde{}0,84\ s} \\
+\end{longtable}
+}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-important-color!10!white, colframe=quarto-callout-important-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-important-color}{\faExclamation}\hspace{0.5em}{Importante}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Idea central:} la red solo detecta contraste en RM; toda la
+cinemática rígida y la propagación de incertidumbres son
+\textbf{ecuaciones cerradas}.
+
+\end{tcolorbox}
+
+Si recordamos una sola tabla de la charla, es esta. Las redes son
+compactas y hacen percepción visual. No inventan matrices de rotación ni
+resuelven integrales: de eso se encargan Kabsch SVD, parábola en
+voladizo, Newton-Raphson y Bayes gaussiano con cero parámetros
+entrenables.
+
+\section{Módulo 2: Etapa 1 --- Geometría y
+Refinamiento}\label{muxf3dulo-2-etapa-1-geometruxeda-y-refinamiento}
+
+{Módulo 2 · 4:00--7:25} {↓ Profundizar · → Siguiente módulo}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-note-color!10!white, colframe=quarto-callout-note-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{Nota}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Objetivo del módulo}
+
+Ver por qué 6 puntos clave casi planares amplifican el error angular en
+el soporte y cómo lo resuelve un refinador local determinista.
+
+\end{tcolorbox}
+
+En este módulo contamos la evolución científica completa: empezamos con
+nuestro primer diseño (ResNet 3D + pérdida geodésica en SO(3)), vemos
+por qué sus limitaciones nos llevaron a \texttt{heatmap\_kabsch} (6
+puntos clave + Kabsch SVD), explicamos qué es uno de esos puntos, y
+rematamos con el brazo de palanca, el refinador determinista y las
+métricas auditadas.
+
+\subsection{Primer modelo vs.~actual: por qué
+evolucionamos}\label{primer-modelo-vs.-actual-por-quuxe9-evolucionamos}
+
+\textbf{v1 · Regresión global (ResNet 3D + CoordConv)}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Salida densa:} \(R\in\text{SO}(3)\) y \(\mathbf{t}\) del
+  pivote (\(Z\approx -188\text{ mm}\)).
+\item
+  \textbf{Entrenamiento:} pérdida geodésica \(\text{SO}(3)\)
+  (\texttt{geomstats} / \texttt{atan2}).
+\item
+  \textbf{Limitaciones:}
+
+  \begin{enumerate}
+  \def\labelenumi{\arabic{enumi}.}
+  \tightlist
+  \item
+    Pivote \textbf{fuera del FOV} a 176 mm (\texttt{tanh}: 4,87 mm).
+  \item
+    \texttt{CoordConv} frágil si la pelvis se desplaza.
+  \item
+    Memorización vía \texttt{proto\_bank}.
+  \end{enumerate}
+\end{itemize}
+
+\textbf{v2 · Puntos locales + Kabsch SVD}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{4 canales locales}, sin \texttt{CoordConv} ni
+  \texttt{proto\_bank}.
+\item
+  \textbf{UNet 3D + DSNT:} 6 puntos visibles (mm + KL).
+\item
+  \textbf{Kabsch SVD (0 pesos):} \textbf{\texttt{6,13°\ →\ 1,73°}}
+  vs.~\texttt{head\_rot6d\_delta}.
+\item
+  \textbf{Capas densas:} solo ajustes locales (\(\text{SO}(2)\)).
+\end{itemize}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-tip-color!10!white, colframe=quarto-callout-tip-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-tip-color}{\faLightbulb}\hspace{0.5em}{Tip}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Clave:} no adivinar una pose fuera de la RM; \textbf{detectar
+contraste visible + resolver cuerpo rígido exacto}.
+
+\end{tcolorbox}
+
+Queríamos empezar por nuestro primer planteamiento, porque explica por
+qué acabamos aquí. En v1 usábamos una ResNet 3D compacta con CoordConv y
+capas densas que predecían directamente la rotación en SO(3) y la
+traslación del pivote, minimizando distancias geodésicas (con geomstats
+en la rama inicial rotvec). Pero chocó con tres límites físicos:
+predecir un pivote invisible a 176 mm fuera del FOV (incluso la tanh en
+±30 mm saturaba los gradientes), perder invariancia por CoordConv cuando
+la pelvis se mueve 30--45 mm, y la tentación de memorizar plantillas con
+\texttt{proto\_bank}. En v2 invertimos el diseño: quitamos CoordConv y
+proto\_bank, localizamos 6 puntos visibles con UNet 3D + DSNT, y dejamos
+SO(3) al algoritmo exacto de Kabsch SVD --- que solo por sí mismo bajó
+la mediana angular de 6,13° a 1,73°.
+
+\subsection{Qué es uno de los 6 puntos clave y cómo se
+calcula}\label{quuxe9-es-uno-de-los-6-puntos-clave-y-cuxf3mo-se-calcula}
+
+\subsubsection{\texorpdfstring{Ejemplo paso a paso (\texttt{KP0}: centro
+de
+\texttt{OV1})}{Ejemplo paso a paso (KP0: centro de OV1)}}\label{ejemplo-paso-a-paso-kp0-centro-de-ov1}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{UNet 3D:} mapea los 4 canales locales (mri, dark, bright,
+  grad) a un volumen de \emph{logits} \(z_k(i,j,l)\in\mathbb{R}\) por
+  cada punto \(k=0\dots 5\).
+\item
+  \textbf{\texttt{softmax} 3D con temperatura \(\tau\):}
+  \[P_k(i,j,l) = \frac{e^{\tau z_k(i,j,l)}}{\sum e^{\tau z_k}}, \quad \sum P_k = 1\]
+\item
+  \textbf{DSNT (centro de masas continuo):}
+  \[\hat{\mathbf{p}}_k = \sum_{i,j,l} P_k(i,j,l)\,(x_i, y_j, z_l) \in \mathbb{R}^3\]
+\end{enumerate}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-important-color!10!white, colframe=quarto-callout-important-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-important-color}{\faExclamation}\hspace{0.5em}{Importante}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Qué objeto matemático es \(\hat{\mathbf{p}}_k\)}
+
+Es un \textbf{vector continuo en \(\mathbb{R}^3\)} (mm, marco
+\texttt{RAS\_centered}) ---no un vóxel entero---, calculado como la
+\textbf{esperanza} de una probabilidad 3D sobre la rejilla
+\texttt{80×80×32} (2×2×4,5 mm).
+
+\end{tcolorbox}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lcl@{}}
+\toprule\noalign{}
+Grupo & Puntos & Estructura física \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Ovoides & \texttt{KP0,\ KP1} & Centros \texttt{OV1} y \texttt{OV2} \\
+Tallos & \texttt{KP2,\ KP3} & 24 mm caudal a \texttt{OV1/OV2} \\
+Sonda IU & \texttt{KP4,\ KP5} & Base cervical y tramo medio \\
+\end{longtable}
+}
+
+Pensadlo en términos de física médica: la UNet 3D genera una pequeña
+«nube de probabilidad» 3D para cada punto (por ejemplo KP0, el centro
+del ovoide derecho). En vez de quedarnos con el vóxel máximo entero,
+DSNT calcula su centro de masas continuo, exactamente igual que el
+centroide de una dosis. Durante el entrenamiento, esa nube se compara
+con una gaussiana 3D real mediante divergencia KL más el error en
+milímetros de su centroide; y la rotación SO(3) la obtiene después
+Kabsch SVD sin pesos entrenables.
+
+\subsection{Brazo de palanca (176,4 mm) y 6 puntos casi
+planos}\label{brazo-de-palanca-1764-mm-y-6-puntos-casi-planos}
+
+\begin{figure}[H]
+
+{\centering \includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio]{assets/anim/Escena01_PalancaYCuasiPlanaridad_poster.png}
+
+}
+
+\caption{Brazo de palanca de 176,4 mm y valores singulares de los 6
+puntos clave.}
+
+\end{figure}%
+
+Fijaos en la geometría antes de hablar de redes: los 6 puntos que se ven
+dentro de la RM forman una lámina casi plana (s₃ apenas llega a 0,99 mm,
+razón s₃/s₁ = 0,018). Como el pivote del soporte queda a 176,4 mm, solo
+5,95° de error angular se convierten en 17 mm de palanca en Val-A (18,3
+mm teóricos). Al bajar a 0,33°, cae a 1,3 mm.
+
+\subsection{Kabsch SVD y refinamiento local sobre
+lúmenes}\label{kabsch-svd-y-refinamiento-local-sobre-luxfamenes}
+
+\begin{figure}[H]
+
+{\centering \includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio]{assets/anim/Escena02_KabschYRefinadorLocal_poster.png}
+
+}
+
+\caption{Refinamiento local \emph{coarse-to-fine} sobre el contraste de
+lúmenes (\texttt{pose\_refiner.py}).}
+
+\end{figure}%
+
+La red da un buen punto de partida, pero remata la precisión un
+algoritmo determinista de cero parámetros entrenables. En cada punto de
+O1, O2 e IU abre un disco perpendicular, busca contraste
+pico-menos-anillo (o inverso sin \emph{dummies}), descarta
+\emph{outliers} de vejiga o recto mediante IRLS y encoge el radio de 8,5
+a 1,8 mm. Si el contraste final no supera 0,25, se rechaza solo para
+nunca empeorar la red.
+
+\subsection{Ángulos de bisagra entre ovoides y cinemática
+IU}\label{uxe1ngulos-de-bisagra-entre-ovoides-y-cinemuxe1tica-iu}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Contexto local:} 6 puntos ---
+  \texttt{kp\_pooled\ +\ p\_c\_norm} --- + \textbf{FiLM} (\emph{dummies}
+  acuosas vs.~vacío).
+\item
+  \textbf{Bisagras \texttt{head\_hinges}:} predice
+  \(\theta_1, \theta_2\) en \texttt{OVOID1FIX} / \texttt{OVOID2FIX} con
+  pérdida circular \textbf{\(\text{SO}(2)\)}.
+\item
+  \textbf{Sonda IU \texttt{head\_iu\_kinematics}:} usa el residuo
+  \texttt{local\_res} para \emph{slide}, \emph{roll} (\(\text{SO}(2)\))
+  y \emph{pitch} (\(\pm 5^\circ\)).
+\item
+  \textbf{Residuo pivote:} ajuste acotado \textbf{\(\pm 3\text{ mm}\)}
+  sin desarmar el soporte.
+\end{itemize}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-note-color!10!white, colframe=quarto-callout-note-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{Nota}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Ligaduras intactas:} \texttt{decode\_forward\_kinematics} y
+\texttt{UtrechtConfiguration.json} acoplan siempre todas las piezas.
+
+\end{tcolorbox}
+
+Mientras Kabsch SVD fija la orientación rígida global R del soporte sin
+pesos entrenables, la parte densa (MLPs, \textasciitilde193 mil
+parámetros) se ocupa únicamente de los grados de libertad articulados.
+Primero \texttt{local\_feat\_proj} (210→256) resume características
+locales invariantes a traslación y FiLM modula según si hay
+\emph{dummies} acuosas o aire (head\_dummy, BCE). De ahí salen:
+\texttt{head\_hinges} (θ₁, θ₂ alrededor de +Y en OVOID1FIX=(0;11,75;0) y
+OVOID2FIX=(0;16,25;0), pérdida geodésica circular SO(2)),
+\texttt{head\_iu\_kinematics} (slide\_mm en +Z, roll\_rad en SO(2) y
+pitch\_delta\_rad ±5° en IUBRAKES=(0;-2,25;0) a partir de los residuos
+\texttt{local\_res}) y \texttt{head\_centroid\_residual} (±3 mm). La
+antigua \texttt{head\_rot6d\_delta} solo queda por compatibilidad de
+\texttt{state\_dict}. El refinador local (d1f7d71) preserva
+explícitamente el \emph{roll} y \emph{pitch} de la IU.
+
+\subsection{\texorpdfstring{Resultados Etapa 1: \emph{warm-start} +
+refinador en
+CPU}{Resultados Etapa 1: warm-start + refinador en CPU}}\label{resultados-etapa-1-warm-start-refinador-en-cpu}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2222}}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2778}}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2778}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2222}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Evaluación
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Rotación
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Pivote / IU
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{14 casos (ep80):} \texttt{rot6d} → \texttt{kabsch\_svd} &
+\texttt{6,13°\ →} \textbf{\texttt{1,73°}} & \texttt{17,15\ →}
+\textbf{\texttt{3,14\ mm}} & \texttt{live} \\
+\textbf{5-fold CV:} \texttt{kps6} vs \texttt{kps10\_3d} & \texttt{8,22°}
+vs \texttt{8,95°} & \texttt{19,79} vs \texttt{23,37\ mm} &
+\texttt{kps10} descartada \\
+\textbf{Refinador (14 casos perturbados)} & \texttt{5,97°\ →}
+\textbf{\texttt{0,35°}} & IU \texttt{6,18\ →} \textbf{\texttt{0,88\ mm}}
+& \textbf{\texttt{0} falsos pos.} \\
+\textbf{\texttt{Val-A} no visto (0,45 + 0,16 s)} & \texttt{5,95°\ →}
+\textbf{\texttt{0,33°}} & \texttt{17,01\ →} \textbf{\texttt{1,30\ mm}} &
+Validado CPU \\
+\textbf{\texttt{Val-B} no visto (0,60 + 0,20 s)} & \texttt{6,69°\ →}
+\textbf{\texttt{0,40°}} & \texttt{17,19\ →} \textbf{\texttt{1,25\ mm}} &
+Validado CPU \\
+\end{longtable}
+}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-warning-color!10!white, colframe=quarto-callout-warning-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-warning-color}{\faExclamationTriangle}\hspace{0.5em}{Advertencia}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Lección experimental:} añadir 4 puntos AP sin contraste
+(kps10\_3d) empeoró el CV. El salto real vino del refinador físico
+local.
+
+\end{tcolorbox}
+
+Sustituir la cabeza angular aprendida por Kabsch SVD uniforme bajó la
+mediana de 6,13° a 1,73°. Descartamos \texttt{kps10\_3d} porque las
+caras AP en tejido no tienen contraste. En los dos casos no vistos, el
+refinador determinista reduce la rotación en más de un factor 15 en
+menos de 0,2 s.
+
+\section{Módulo 3: Etapa 2 --- Voladizo, PVE y
+Bayes}\label{muxf3dulo-3-etapa-2-voladizo-pve-y-bayes}
+
+{Módulo 3 · 7:25--10:50} {↓ Profundizar · → Siguiente módulo}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-note-color!10!white, colframe=quarto-callout-note-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{Nota}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Objetivo del módulo}
+
+Acoplar mecánica de vigas empotradas, límite físico de espesor de corte
+y fusión Bayesiana MAP para estimar trayectoria y punta.
+
+\end{tcolorbox}
+
+Con los conectores ya refinados, recortamos cilindros locales de
+32×32×32 vóxeles (24×24×50 mm) y aplicamos física clásica e inferencia
+bayesiana cerrada.
+
+\subsection{\texorpdfstring{Viga en voladizo (\(a_1 = 0\)) e inversión
+de
+arco}{Viga en voladizo (a\_1 = 0) e inversión de arco}}\label{viga-en-voladizo-a_1-0-e-inversiuxf3n-de-arco}
+
+\begin{figure}[H]
+
+{\centering \includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio]{assets/anim/Escena03_VoladizoYInversionArco_poster.png}
+
+}
+
+\caption{Modelo de aguja en voladizo (\(a_1 = 0\)), inversión de arco y
+11 paradas.}
+
+\end{figure}%
+
+Aprovechamos dos simetrías: primero, el \emph{roll} axial de 360° hace
+innecesario aprender cada ángulo acimutal; segundo, el empotramiento
+rígido del ovoide fija \texttt{a₁\ =\ 0}. Al aumentar la curvatura,
+\texttt{z\_end} retrocede de 35,00 a 34,22 mm, pero Newton-Raphson
+invierte \texttt{F(2a₂z\_end)/(2a₂)} en 2--4 pasos (\textless10⁻¹² mm)
+manteniendo los 35 mm reales y situando las 11 paradas cada 2,5 mm. Nota
+técnica auditada: el código usa \texttt{2a₂} en el denominador (con
+\texttt{0,5} ya dentro de \texttt{F}).
+
+\subsection{Anisotropía de vóxel y límite físico
+PVE}\label{anisotropuxeda-de-vuxf3xel-y-luxedmite-fuxedsico-pve}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Anisotropía T2:} \(s_x=s_y\approx 0{,}3125\text{ mm}\)
+  vs.~\(s_z\approx 2{,}70\text{ mm}\) (\textbf{8,6×}).
+\item
+  \textbf{Proyección en punta (20°):}
+  \[\sigma_{L,\text{slice}} = \|\mathbf{s}\odot\hat{\mathbf{t}}_{\text{tip}}\|_2 \approx 2{,}54\text{ mm}\]
+\item
+  \textbf{Suelo irreducible (PVE):}
+  \[\sigma_{\text{PVE}} = \frac{\sigma_{L,\text{slice}}}{\sqrt{12}} \approx 0{,}73\text{ mm}\;(0{,}78\text{ axial})\]
+\end{itemize}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-important-color!10!white, colframe=quarto-callout-important-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-important-color}{\faExclamation}\hspace{0.5em}{Importante}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Anti-sobreconfianza}
+
+Imponer
+\(\sigma_{\text{net,eff}}^2 = \max(\sigma_{\text{net}}^2, \sigma_{\text{PVE}}^2)\)
+impide que la red afirme una precisión inferior al límite de
+discretización del corte.
+
+\end{tcolorbox}
+
+Más del 95\% de la incertidumbre longitudinal proviene del espesor de
+corte de la RM. Con cuantización uniforme en \texttt{{[}-σ/2,\ +σ/2{]}},
+la varianza irreducible es \texttt{σ²\ /\ 12}. Esa cota entra
+literalmente en la inferencia MAP de la siguiente diapositiva.
+
+\subsection{Fusión Bayesiana MAP de la punta con cota
+PVE}\label{fusiuxf3n-bayesiana-map-de-la-punta-con-cota-pve}
+
+\begin{figure}[H]
+
+{\centering \includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio]{assets/anim/Escena04_FusionBayesianaPVE_poster.png}
+
+}
+
+\caption{Fusión Bayesiana MAP entre regla de quirófano y cabeza visual
+1D con cota PVE.}
+
+\end{figure}%
+
+Tres escenarios con la misma fórmula cerrada gaussiana. Punta nítida
+(σ\_net = 1,2 mm): la RM corrige la retracción hasta 30,5 ± 1,1 mm.
+Punta difusa o artefacto (σ\_net = 8,0 mm): el sistema se repliega con
+seguridad hacia la regla (34,2 ± 2,4 mm). Red sobreconfiada (σ\_raw =
+0,25 mm): la cota física \texttt{σ\_PVE\ =\ 0,73\ mm} frena la anchura
+mínima y da 29,9 ± 0,7 mm.
+
+\section{Módulo 4: Auditoría, Clínica y Hoja de
+Ruta}\label{muxf3dulo-4-auditoruxeda-cluxednica-y-hoja-de-ruta}
+
+{Módulo 4 · 10:50--15:00} {↓ Profundizar · ← Módulo anterior}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-note-color!10!white, colframe=quarto-callout-note-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{Nota}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Objetivo del módulo}
+
+Presentar las métricas auditadas sin fuga, el impacto real en cascada
+sobre 3D Slicer y el protocolo asistido seguro.
+
+\end{tcolorbox}
+
+Cerramos con transparencia total: qué se invalidó, qué queda pendiente
+en el Fold 3 y cómo desplegar UtrechtTool de forma segura y conforme al
+RGPD.
+
+\subsection{Auditoría sin fuga: 5-fold CV real en 84
+agujas}\label{auditoruxeda-sin-fuga-5-fold-cv-real-en-84-agujas}
+
+\begin{figure}[H]
+
+{\centering \includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio]{assets/anim/Escena05_AblacionHonesta5Fold_poster.png}
+
+}
+
+\caption{Auditoría sin fuga: cifras invalidadas, ablación V2/V3/V4 y
+desglose por pliegue.}
+
+\end{figure}%
+
+Las cifras de noviembre (94,4\%) estaban infladas por 1 RM duplicada en
+15 carpetas y memorización vía \texttt{proto\_bank} (la CNN tenía pesos
+a cero). Al evaluar sin fuga en 5-fold CV real, V4 sube del 20,2\% de la
+recta al 34,5\% (+14,3 pp), y quitar el \emph{prior} de regla empeora
+(V3: 29,8\%). Cuatro pliegues quedan en 2,25--3,17 mm; casi todo el
+error pendiente está en las retracciones severas del Fold 3 (6,19 mm).
+
+\subsection{Impacto en cascada sobre casos no vistos (CPU
+local)}\label{impacto-en-cascada-sobre-casos-no-vistos-cpu-local}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1212}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1515}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1515}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1515}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1515}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1515}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso no visto
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Flujo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Rotación
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Pivote
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Punta IU
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Punta V4}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{MTRE V4}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{\texttt{Val-A} (145602)} & Solo Etapa 1 (0,45 s) &
+\texttt{5,95°} & \texttt{17,01\ mm} & \texttt{5,23\ mm} &
+\texttt{3,96\ mm} & \texttt{2,58\ mm} \\
+\textbf{\texttt{Val-A} (145602)} & \textbf{+ Refinador (0,16 s)} &
+\textbf{\texttt{0,33°}} & \textbf{\texttt{1,30\ mm}} &
+\textbf{\texttt{1,11\ mm}} & \textbf{\texttt{1,98\ mm}} &
+\textbf{\texttt{1,39\ mm}} \\
+\textbf{\texttt{Val-B} (132303)} & Solo Etapa 1 (0,60 s) &
+\texttt{6,69°} & \texttt{17,19\ mm} & \texttt{9,29\ mm} &
+\texttt{5,91\ mm} & \texttt{4,42\ mm} \\
+\textbf{\texttt{Val-B} (132303)} & \textbf{+ Refinador (0,20 s)} &
+\textbf{\texttt{0,40°}} & \textbf{\texttt{1,25\ mm}} &
+\textbf{\texttt{0,80\ mm}} & \textbf{\texttt{3,63\ mm}} &
+\textbf{\texttt{1,93\ mm}} \\
+\end{longtable}
+}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-tip-color!10!white, colframe=quarto-callout-tip-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-tip-color}{\faLightbulb}\hspace{0.5em}{Tip}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Efecto dominó:} corregir \texttt{\textasciitilde{}6°} antes de
+recortar cilindros reduce a la mitad el error de las agujas \textbf{sin
+reentrenar ninguna red}.
+
+\end{tcolorbox}
+
+Cuando los conectores de la Etapa 1 llegan girados 6°, el cilindro de la
+Etapa 2 entra oblicuo y la punta empeora a 4--6 mm. Intercalar solo 0,2
+s de refinamiento determinista baja \texttt{Val-A} a 1,98 mm y
+\texttt{Val-B} a 3,63 mm en CPU local.
+
+\subsection{Seguridad clínica, RGPD y modo
+asistido}\label{seguridad-cluxednica-rgpd-y-modo-asistido}
+
+\subsubsection{\texorpdfstring{Flujo
+\emph{human-in-the-loop}}{Flujo human-in-the-loop}}\label{flujo-human-in-the-loop}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Inferencia \textbf{100 \% en CPU local} (0 PHI externo).
+\item
+  Revisar \textbf{Etapa 1 + Paso 1b} en 3 planos.
+\item
+  Registrar \texttt{L\_nom} (\(\sigma_{\text{tool}}=2{,}5\text{ mm}\)).
+\item
+  Revisar semáforo QA de \textbf{Etapa 2} antes de exportar
+  \texttt{RTPLAN}.
+\end{enumerate}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, bottomrule=.15mm, bottomtitle=1mm, breakable, colback=white, colbacktitle=quarto-callout-caution-color!10!white, colframe=quarto-callout-caution-color-frame, coltitle=black, left=2mm, leftrule=.75mm, opacityback=0, opacitybacktitle=0.6, rightrule=.15mm, title=\textcolor{quarto-callout-caution-color}{\faFire}\hspace{0.5em}{Precaución}, titlerule=0mm, toprule=.15mm, toptitle=1mm]
+
+\textbf{Puertas de seguridad obligatorias}
+
+\begin{itemize}
+\tightlist
+\item
+  Verificar ausencia de inversión 180° y cruces no físicos.
+\item
+  Inspeccionar cada punta con \(|\Delta L| > 5\text{ mm}\) y comprobar
+  \(R_{\min}\ge 15\text{ mm}\).
+\item
+  Guardar \texttt{*\_utrecht\_session.json} para auditar
+  \emph{warm-start} vs.~plan aprobado.
+\end{itemize}
+
+\end{tcolorbox}
+
+El cumplimiento RGPD se resuelve manteniendo todo en la propia estación
+de Slicer. En piloto prospectivo mediremos ahorro de tiempo,
+desplazamientos manuales post-\emph{warm-start} y diferencias
+dosimétricas en TPS (\texttt{D90\%\ CTV-HR}, \texttt{D2cc}
+vejiga/recto/sigma).
+
+\subsection{Conclusiones y hoja de
+ruta}\label{conclusiones-y-hoja-de-ruta}
+
+\subsubsection{Mensajes clave}\label{mensajes-clave}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{IA + física exacta:} Kabsch, \texttt{a₁=0}, Newton y MAP+PVE
+  compensan cohortes pequeñas.
+\item
+  \textbf{Auditoría sin fuga:} publicar también lo descartado
+  (\texttt{kps10\_3d}, \texttt{V3}, \texttt{Fold\ 3}).
+\item
+  \textbf{Cuello de botella:} diversidad de casos, no tamaño de red.
+\end{enumerate}
+
+\subsubsection{Próximos pasos}\label{pruxf3ximos-pasos}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Más casos con retracción} (\(\Delta L < -5\text{ mm}\)) y
+  deduplicación automática por MD5.
+\item
+  \textbf{Geneva / Venezia:} redefinir \emph{keypoints} 3D en Etapa 1;
+  \textbf{alta transferibilidad} local en Etapa 2.
+\item
+  \textbf{Criterio TPS:} \texttt{D90\%\ CTV-HR\ \textless{}\ 3\%} y
+  \texttt{D2cc\ OAR\ \textless{}\ 2\%}.
+\end{itemize}
+
+Muchas gracias. Resumen en una frase: redes pequeñas apoyadas en
+geometría y propagación de incertidumbres, evaluadas sin fuga de datos,
+listas para crecer hacia más casos y aplicadores Geneva o Venezia. Quedo
+abierto a preguntas.
+
+
+
+
+\end{document}

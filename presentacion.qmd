@@ -1,0 +1,906 @@
+---
+title: "IA + Física Geométrica para Braquiterapia Utrecht en RM"
+subtitle: "Reconstrucción asistida en dos etapas: de la geometría analítica a la auditoría sin fuga"
+author: "UtrechtTool · Física Médica"
+date: "2026-12-27"
+lang: es
+bibliography: references.bib
+link-citations: true
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    width: 1920
+    height: 1080
+    margin: 0.05
+    navigation-mode: vertical
+    controls: true
+    controls-tutorial: true
+    controls-layout: bottom-right
+    slide-number: h.v
+    transition: fade
+    embed-resources: false
+    chalkboard: true
+    footer: "UtrechtTool · Braquiterapia IC/IS en RM T2 · CPU local (0 PHI externo)"
+    preview-links: auto
+    highlight-style: github
+    html-math-method:
+      method: katex
+      url: assets/katex/
+  pdf:
+    documentclass: beamer
+    aspectratio: 169
+    fontsize: 10pt
+    colorlinks: true
+execute:
+  echo: false
+  warning: false
+---
+
+# Módulo 1: Contexto y Arquitectura
+
+[Módulo 1]{.module-header} [↓ Profundizar · → Siguiente módulo]{.nav-hint}
+
+::: {.callout-note}
+**Objetivo del módulo**
+
+Entender el reto clínico en <abbr title="Resonancia Magnética">RM</abbr> T2 y por qué desacoplar en dos etapas compactas supera a una red monolítica.
+:::
+
+::: {.notes}
+Arrancamos el recorrido en cuatro módulos navegables en 2D: con la flecha abajo entramos en cada tema y con la flecha derecha saltamos de módulo. Este primero sitúa el problema clínico y la arquitectura sin jerga de IA.
+:::
+
+## El reto clínico en braquiterapia IC/IS sobre RM T2
+
+:::: {.columns}
+::: {.column width="54%"}
+- **Aplicador Utrecht:** tándem <abbr title="Intrauterino">IU</abbr>, ovoides y hasta 10 agujas ProGuide en <abbr title="Alta Tasa de Dosis">HDR</abbr> [@Potter2021; @Dimopoulos2012].
+- **Digitalización manual:** incertidumbre de **2–5 mm** en un gradiente dosimétrico extremo ($^{192}\text{Ir}$) [@Hellebust2010; @Schindel2013].
+- **Dos escalas opuestas:** soporte rígido en centímetros vs. agujas de $1{,}6\text{ mm}$ ($<0{,}01\%$ del volumen) [@Richart2018].
+:::
+::: {.column width="46%"}
+::: {.box-agent}
+**Pregunta de esta charla**
+
+¿Cómo acelerar la reconstrucción <abbr title="Intracavitaria e Intersticial">IC/IS</abbr> usando **leyes geométricas y físicas** en vez de una caja negra?
+:::
+
+```{=html}
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-val">14</div><div class="kpi-lbl">RM únicas auditadas</div></div>
+  <div class="kpi-card accent"><div class="kpi-val">84</div><div class="kpi-lbl">Agujas activas</div></div>
+  <div class="kpi-card positive"><div class="kpi-val">0</div><div class="kpi-lbl">PHI fuera del hospital</div></div>
+</div>
+```
+:::
+::::
+
+::: {.notes}
+En braquiterapia ginecológica IC/IS con Utrecht sobre RM T2, pocos milímetros en la punta de un catéter alteran mucho la dosis local. No buscamos sustituir al radiofísico, sino construir un *warm-start* auditable y local en CPU.
+:::
+
+## Ideas maestras del proyecto
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div class="pillar-grid">
+  <div class="pillar-card">
+    <div class="pillar-num">01 · Física rígida</div>
+    <div class="pillar-title">Restricciones geométricas</div>
+    <div class="pillar-desc">Kabsch SVD en SO(3), bisagras SO(2), conectores CAD y voladizo a₁ = 0: la red no inventa geometría imposible.</div>
+  </div>
+  <div class="pillar-card c-teal">
+    <div class="pillar-num">02 · Jerarquía</div>
+    <div class="pillar-title">Intracavitario → intersticial</div>
+    <div class="pillar-desc">Primero fijar y refinar soporte y ovoides; después recortar cada aguja desde su conector SE(3) validado.</div>
+  </div>
+  <div class="pillar-card c-amber">
+    <div class="pillar-num">03 · Metrología</div>
+    <div class="pillar-title">Incertidumbre de inserción</div>
+    <div class="pillar-desc">Fusión Bayesiana MAP con σ<sub>tool</sub> = 2,5 mm (literatura + cohorte) y suelo físico PVE (s<sub>z</sub> / √12).</div>
+  </div>
+  <div class="pillar-card c-blue">
+    <div class="pillar-num">04 · Generalización</div>
+    <div class="pillar-title">Equivariancia local</div>
+    <div class="pillar-desc">Sin CoordConv absoluto en Etapa 1 y con simetría axial 360° en recortes locales de Etapa 2.</div>
+  </div>
+  <div class="pillar-card c-indigo">
+    <div class="pillar-num">05 · Rigor</div>
+    <div class="pillar-title">Auditoría sin fuga</div>
+    <div class="pillar-desc">14 RM únicas (MD5), 5-fold CV por paciente, sin proto_bank; publicamos también lo descartado.</div>
+  </div>
+  <div class="pillar-card c-green">
+    <div class="pillar-num">06 · Clínica</div>
+    <div class="pillar-title">Local y humano al mando</div>
+    <div class="pillar-desc">100 % CPU local (0 PHI externo) y revisión obligatoria en 3D Slicer antes de cada etapa y RTPLAN.</div>
+  </div>
+</div>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+| # | Idea maestra | Principio en UtrechtTool |
+| :-: | :--- | :--- |
+| 1 | **Restricciones geométricas** | Kabsch SVD, bisagras $\text{SO}(2)$, CAD y voladizo $a_1=0$ |
+| 2 | **Intracavitario → intersticial** | Recortes locales alineados en cada conector $\text{SE}(3)$ |
+| 3 | **Incertidumbre de inserción** | Bayes MAP ($\sigma_{\text{tool}}=2{,}5\text{ mm}$) + cota PVE |
+| 4 | **Equivariancia local** | Sin `CoordConv` y con simetría axial 360° |
+| 5 | **Auditoría sin fuga** | 14 RM únicas, 5-fold CV por paciente, sin `proto_bank` |
+| 6 | **Local y humano al mando** | CPU local (0 PHI externo) y puertas en 3D Slicer |
+:::
+
+::: {.notes}
+Si alguien sale de esta charla recordando solo esta diapositiva, se lleva la esencia de todo el proyecto. Son seis decisiones de diseño deliberadas para compensar una cohorte pequeña (14 RM únicas) con física clásica y rigor metodológico [@Hellebust2010; @Lawrence2019; @Liu2018]. En la idea 3 (incertidumbre de inserción), nuestra calibración `σ_tool = 2,5 mm` queda respaldada por tres referencias revisadas: Martin et al. [@AMartin2021] — *J Contemp Brachytherapy*, Vienna, 40 agujas plásticas a 3 cm: `1,8 ± 1,4 mm` lateral, máx `6,7 mm`, igual que nuestro `2,56 ± 1,50`, máx `6,70 mm` —; Karius et al. [@Karius2026] — *Strahlenther Onkol*, 679 agujas de titanio en *template*: `1,3 ± 0,4 mm` longitudinal por flexión, advirtiendo que en plástico no basta predicción rígida —; y el White Paper de Elekta Geneva [@NavarroCampos2022], que fija `±1 mm` de tolerancia de parada distal y confirma que Geneva usa eje central y `6F Proguide`.
+:::
+
+## Desacoplar para no mezclar escalas: dos etapas
+
+```{=html}
+<div class="arch-flow">
+  <div class="arch-stage stage-1">
+    <div class="arch-stage-lbl">Etapa 1 · Pose intracavitaria (CPU ~0,6–1,6 s)</div>
+    <div class="arch-row">
+      <div class="arch-node">RM T2 local<small>DICOM / NIfTI</small></div>
+      <span class="arch-arr">→</span>
+      <div class="arch-node primary">UNet 3D + DSNT<small>6 puntos clave</small></div>
+      <span class="arch-arr">→</span>
+      <div class="arch-stack">
+        <div class="arch-node algo">Kabsch SVD<small>R ∈ SO(3), 0 pesos</small></div>
+        <div class="arch-node primary">Bisagras + IU<small>θ₁, θ₂ (SO2) · FiLM</small></div>
+      </div>
+      <span class="arch-arr">→</span>
+      <div class="arch-node algo">Refinador local<small>IRLS, ~0,2 s</small></div>
+      <span class="arch-arr">→</span>
+      <div class="arch-node gate">Revisión humana<small>3D Slicer</small></div>
+    </div>
+  </div>
+  <div class="arch-down">↓ conectores SE(3) validados + volumen RM local</div>
+  <div class="arch-stage stage-2">
+    <div class="arch-stage-lbl">Etapa 2 · Agujas intersticiales (CPU ~0,84 s)</div>
+    <div class="arch-row">
+      <div class="arch-node">Recortes 32³<small>24×24×50 mm</small></div>
+      <span class="arch-arr">→</span>
+      <div class="arch-node primary">CNN 3D V4<small>Soft-Argmax 2D</small></div>
+      <span class="arch-arr">→</span>
+      <div class="arch-node algo">Voladizo a₁=0<small>+ Newton arco</small></div>
+      <span class="arch-arr">+</span>
+      <div class="arch-node accent">Fusión MAP<small>+ PVE (s_z/√12)</small></div>
+      <span class="arch-arr">→</span>
+      <div class="arch-node ok">QA + RTPLAN<small>0 PHI externo</small></div>
+    </div>
+  </div>
+</div>
+```
+
+::: {.callout-tip}
+**Puerta humana obligatoria:** la Etapa 1 exige validar los conectores en 3D Slicer antes de recortar las agujas en la Etapa 2.
+:::
+
+::: {.notes}
+Partimos el problema en dos: primero localizamos el conjunto rígido intracavitario y lo refinamos con geometría determinista; el especialista valida en 3D Slicer [@Fedorov2012]; y solo entonces recortamos un pequeño cilindro alrededor de cada conector para reconstruir cada aguja. La descomposición en dos etapas y la reconstrucción guiada por RM siguen el enfoque consolidado en la literatura reciente [@Shaaer2022; @Kostoulas2025; @Kim2026]. Todo ocurre en CPU local, sin enviar imágenes fuera del hospital.
+:::
+
+## Qué se entrena vs. qué es geometría analítica exacta
+
+| Módulo | Pesos entrenables | Entrada física | Operadores exactos (**0 pesos**) | CPU |
+| :--- | :---: | :--- | :--- | :---: |
+| **Etapa 1** (heatmap_kabsch) | `3.062.153`<br><small>UNet `2,68 M` + MLPs `380 k`</small> | 4 canales locales + FiLM | DSNT + **Kabsch <abbr title="Descomposición en Valores Singulares">SVD</abbr>** ($\text{SO}(3)$) + bisagras $\text{SO}(2)$ | `0,45–1,40 s` |
+| **Paso 1b** (pose_refiner.py) | **`0`** | Contraste $\perp$ a `O1, O2, IU` | IRLS + Kabsch SVD en $\text{SE}(3)$ | **`~0,20 s`** |
+| **Etapa 2** (`NeedleTrajectoryNet` V4) | `202.214` | Canal RM + `i_ctr, dI/dz, prior` | Voladizo ($a_1=0$) + arco + **<abbr title="Máximo a Posteriori">MAP</abbr> + <abbr title="Efecto de Volumen Parcial">PVE</abbr>** | `~0,84 s` |
+
+::: {.callout-important}
+**Idea central:** la red solo detecta contraste en <abbr title="Resonancia Magnética">RM</abbr>; toda la cinemática rígida y la propagación de incertidumbres son **ecuaciones cerradas**.
+:::
+
+::: {.notes}
+Si recordamos una sola tabla de la charla, es esta. Las redes son compactas y hacen percepción visual. No inventan matrices de rotación ni resuelven integrales: de eso se encargan Kabsch SVD, parábola en voladizo, Newton-Raphson y Bayes gaussiano con cero parámetros entrenables.
+:::
+
+# Módulo 2: Etapa 1 — Geometría y Refinamiento
+
+[Módulo 2]{.module-header} [↓ Profundizar · → Siguiente módulo]{.nav-hint}
+
+::: {.callout-note}
+**Objetivo del módulo**
+
+Ver por qué 6 puntos clave casi planares amplifican el error angular en el soporte y cómo lo resuelve un refinador local determinista.
+:::
+
+::: {.notes}
+En este módulo contamos la evolución científica completa: empezamos con nuestro primer diseño (ResNet 3D + pérdida geodésica en SO(3)), vemos por qué sus limitaciones nos llevaron a `heatmap_kabsch` (6 puntos clave + Kabsch SVD), explicamos qué es uno de esos puntos, y rematamos con el brazo de palanca, el refinador determinista y las métricas auditadas.
+:::
+
+## Primer modelo vs. actual: por qué evolucionamos
+
+:::: {.columns}
+::: {.column width="48%"}
+::: {.box-algorithm}
+**v1 · Regresión global (ResNet 3D + <abbr title="Coordenadas espaciales absolutas como canales">CoordConv</abbr>)**
+
+- **Salida densa:** $R\in\text{SO}(3)$ y $\mathbf{t}$ del pivote ($Z\approx -188\text{ mm}$).
+- **Entrenamiento:** pérdida geodésica $\text{SO}(3)$ (`geomstats` / `atan2`).
+- **Limitaciones:**
+  1. Pivote **fuera del FOV** a 176 mm (`tanh`: 4,87 mm).
+  2. `CoordConv` frágil si la pelvis se desplaza.
+  3. Memorización vía `proto_bank`.
+:::
+:::
+::: {.column width="52%"}
+::: {.box-agent}
+**v2 · Puntos locales + Kabsch SVD**
+
+- **4 canales locales**, sin `CoordConv` ni `proto_bank`.
+- **UNet 3D + DSNT:** 6 puntos visibles (mm + KL).
+- **Kabsch SVD (0 pesos):** **`6,13° → 1,73°`** vs. `head_rot6d_delta`.
+- **Capas densas:** solo ajustes locales ($\text{SO}(2)$).
+:::
+
+::: {.callout-tip}
+**Clave:** no adivinar una pose fuera de la RM; **detectar contraste visible + resolver cuerpo rígido exacto**.
+:::
+:::
+::::
+
+::: {.notes}
+Queríamos empezar por nuestro primer planteamiento, porque explica por qué acabamos aquí. En v1 usábamos una ResNet 3D compacta con CoordConv [@Liu2018] y capas densas que predecían directamente la rotación en SO(3) — con representaciones 6D continuas tipo Zhou et al. [@Zhou2019] — y la traslación del pivote, minimizando distancias geodésicas. Pero chocó con tres límites físicos: predecir un pivote invisible a 176 mm fuera del FOV (incluso la tanh en ±30 mm saturaba los gradientes), perder invariancia por CoordConv cuando la pelvis se mueve 30–45 mm, y la tentación de memorizar plantillas con `proto_bank`. En v2 invertimos el diseño: quitamos CoordConv y proto_bank, localizamos 6 puntos visibles con UNet 3D [@Cicek2016] + DSNT [@Nibali2018], y dejamos SO(3) al algoritmo exacto de Kabsch SVD [@Lawrence2019] — que solo por sí mismo bajó la mediana angular de 6,13° a 1,73°.
+:::
+
+## Qué es uno de los 6 puntos clave y cómo se calcula
+
+:::: {.columns}
+::: {.column width="54%"}
+### Ejemplo paso a paso (`KP0`: centro de `OV1`)
+1. **UNet 3D:** mapea los 4 canales locales (mri, dark, bright, grad) a un volumen de *logits* $z_k(i,j,l)\in\mathbb{R}$ por cada punto $k=0\dots 5$.
+2. **`softmax` 3D con temperatura $\tau$:**
+   $$P_k(i,j,l) = \frac{e^{\tau z_k(i,j,l)}}{\sum e^{\tau z_k}}, \quad \sum P_k = 1$$
+3. **<abbr title="Transformación Espacial a Numérica Diferenciable">DSNT</abbr> (centro de masas continuo):**
+   $$\hat{\mathbf{p}}_k = \sum_{i,j,l} P_k(i,j,l)\,(x_i, y_j, z_l) \in \mathbb{R}^3$$
+:::
+::: {.column width="46%"}
+::: {.callout-important}
+**Qué objeto matemático es $\hat{\mathbf{p}}_k$**
+
+Es un **vector continuo en $\mathbb{R}^3$** (mm, marco `RAS_centered`) —no un vóxel entero—, calculado como la **esperanza** de una probabilidad 3D sobre la rejilla `80×80×32` (2×2×4,5 mm).
+:::
+
+| Grupo | Puntos | Estructura física |
+| :--- | :---: | :--- |
+| Ovoides | `KP0, KP1` | Centros `OV1` y `OV2` |
+| Tallos | `KP2, KP3` | 24 mm caudal a `OV1/OV2` |
+| Sonda IU | `KP4, KP5` | Base cervical y tramo medio |
+:::
+::::
+
+::: {.notes}
+Pensadlo en términos de física médica: usamos una U-Net 3D completa [@Cicek2016] (*encoder*, *bottleneck*, *decoder* y *skip connections*; propia y compacta, 24→48→96→144→32), pero no para segmentar órganos. En lugar de una máscara Dice por vóxel, su capa 1×1×1 produce 6 nubes de probabilidad 3D (una por punto clave, por ejemplo KP0 en el centro del ovoide derecho) con `softmax` global sobre todo el volumen. DSNT [@Nibali2018] calcula su centro de masas continuo, exactamente igual que el centroide de una dosis, y además reutilizamos sus 32 canales finales — `feat_map` — en esos 6 puntos para alimentar las cabezas de bisagras e IU. Durante el entrenamiento, esa nube se compara con una gaussiana 3D real mediante divergencia KL más el error en mm de su centroide; y la rotación SO(3) la obtiene después Kabsch SVD [@Lawrence2019] sin pesos entrenables.
+:::
+
+## Heatmap 3D objetivo + DSNT sobre RM T2 real
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div style="display:flex;justify-content:center;align-items:center;width:100%;margin-top:0.2rem;">
+  <img src="assets/fig_heatmap_dsnt_kp0.png" alt="Heatmap gaussiano 3D objetivo (sigma 6 mm) superpuesto sobre RM T2 real anonimizada en corte axial y sagital junto a la marginal 1D DSNT" style="width:min(100%, 1740px);height:auto;max-height:700px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;box-shadow:0 6px 20px rgba(15,23,42,0.06);">
+</div>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![](assets/fig_heatmap_dsnt_kp0.png){width="98%"}
+:::
+
+[RM T2 real anonimizada (Example, 0 PHI) · curva `O1` anotada + gaussiana objetivo exacta $\sigma = 6{,}0\text{ mm}$ (losses.py).]{.anim-caption}
+
+::: {.notes}
+Aquí lo vemos sobre una RM T2 real anonimizada con *dummies* acuosas (UtrechtTool/Jupyter/Example, cabecera NRRD verificada sin PHI). Izquierda: corte axial en Z = −7,5 mm con el mapa objetivo gaussiano 3D (σ = 6,0 mm, anillos de 1σ y 2σ) centrado sobre la anotación real de O1 (KP0), junto a la sonda IU y OV2. Centro: corte sagital a escala física real con la rejilla DSNT de 2,0 × 4,5 mm. Derecha: la marginal 1D muestra por qué DSNT recupera el centro sub-vóxel continuo (+0,62 mm ilustrativo) en lugar de redondear al vóxel entero (0,0 mm). Es un mapa *objetivo*, no una inferencia cruda de la red.
+:::
+
+## Cómo se calcula un vector nominal ($\mathbf{q}_0$ de `KP0`)
+
+:::: {.columns}
+::: {.column width="45%"}
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<svg viewBox="0 0 560 355" width="100%" style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;" role="img" aria-label="Construcción geométrica del vector nominal q0 desde el pivote hasta KP0">
+  <defs>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284C7"/>
+    </marker>
+    <marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <!-- Ejes SpT -->
+  <line x1="66" y1="242" x2="508" y2="242" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#arrGray)"/>
+  <text x="515" y="246" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="#64748B">+X</text>
+  <line x1="78" y1="296" x2="78" y2="48" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#arrGray)"/>
+  <text x="66" y="38" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="#64748B">+Y</text>
+
+  <!-- Origen CAD SpT (0,0,0) -->
+  <circle cx="78" cy="242" r="5" fill="#475569"/>
+  <text x="86" y="264" font-family="Inter,sans-serif" font-size="12" fill="#475569">CAD SpT (0, 0, 0)</text>
+
+  <!-- OVOID1FIX y OVOID2FIX -> p_pivot (0, 14, 0) -->
+  <circle cx="78" cy="186" r="5" fill="#0284C7" opacity="0.65"/>
+  <circle cx="78" cy="144" r="5" fill="#2563EB" opacity="0.65"/>
+  <circle cx="78" cy="165" r="9" fill="#0F172A" stroke="#FFFFFF" stroke-width="2.5"/>
+  <text x="95" y="138" font-family="Inter,sans-serif" font-size="11.5" font-weight="700" fill="#1D4ED8">OVOID2FIX (0; 16,25; 0)</text>
+  <text x="92" y="213" font-family="Inter,sans-serif" font-size="11.5" font-weight="700" fill="#0369A1">OVOID1FIX (0; 11,75; 0)</text>
+  <rect x="14" y="150" width="52" height="30" rx="5" fill="#0F172A"/>
+  <text x="40" y="164" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">p_pivot</text>
+  <text x="40" y="176" text-anchor="middle" font-family="Inter,sans-serif" font-size="9.5" fill="#CBD5E1">(0;14;0)</text>
+
+  <!-- Proyección visual de la diferencia -14 mm en Y -->
+  <line x1="432" y1="165" x2="432" y2="242" stroke="#D97706" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <line x1="78" y1="165" x2="432" y2="165" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="441" y="207" font-family="Inter,sans-serif" font-size="11.5" font-weight="700" fill="#B45309">ΔY = −14 mm</text>
+
+  <!-- Vector nominal q0 = KP0 - p_pivot -->
+  <line x1="87" y1="167" x2="424" y2="240" stroke="#0284C7" stroke-width="4.5" marker-end="url(#arrBlue)"/>
+  <rect x="234" y="176" width="176" height="36" rx="7" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+  <text x="322" y="192" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="800" fill="#0369A1">q₀ = (174,5; −14,0; −21,0)</text>
+  <text x="322" y="207" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#0284C7">‖q₀‖ = 176,32 mm</text>
+
+  <!-- Otros puntos de referencia suaves -->
+  <circle cx="384" cy="229" r="5" fill="#94A3B8"/>
+  <text x="378" y="274" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="#64748B">KP2 tallo (−24 mm X)</text>
+  <line x1="384" y1="234" x2="384" y2="260" stroke="#CBD5E1" stroke-width="1.2"/>
+
+  <!-- Centroide q_bar_u -->
+  <circle cx="436" cy="245" r="5" fill="#D97706" stroke="#FFFFFF" stroke-width="1.5"/>
+  <text x="488" y="270" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#B45309">q̄_u (176,4 mm)</text>
+
+  <!-- KP0 (OV1) -->
+  <circle cx="432" cy="242" r="10" fill="#0284C7" stroke="#FFFFFF" stroke-width="2.5"/>
+  <text x="432" y="116" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="800" fill="#0369A1">KP0 · centro OV1</text>
+  <text x="432" y="132" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="#334155">(174,5; 0,0; −21,0) mm</text>
+  <line x1="432" y1="138" x2="432" y2="162" stroke="#0284C7" stroke-width="1.2" stroke-dasharray="2 2"/>
+
+  <text x="280" y="338" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" fill="#64748B">Proyección esquemática plano XY del marco SpT (Z = −21 mm perpendicular a la pantalla)</text>
+</svg>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+| Paso | Coordenadas en `SpT` (mm) |
+| :--- | :--- |
+| `p_pivot` = ½(`OVOID1FIX`+`OVOID2FIX`) | `(0,0; 14,0; 0,0)` |
+| `KP0_SpT` (centro `OV1`) | `(174,5; 0,0; −21,0)` |
+| **$\mathbf{q}_0 = \mathbf{KP0} - \mathbf{p}_{\text{pivot}}$** | **`(174,5; −14,0; −21,0)`** — 176,32 mm |
+:::
+
+:::
+::: {.column width="55%"}
+1. **Pivote de referencia — `dataset_exporter.py`:**
+   $$\begin{aligned}\mathbf{p}_{\text{pivot}} &= \tfrac{1}{2}(\text{OVOID1FIX} + \text{OVOID2FIX})\\ &= (0;\; 14;\; 0)\text{ mm}\end{aligned}$$
+2. **Resta de origen en `models.py` (`KP0` = centro `OV1`):**
+   $$\begin{aligned}\mathbf{q}_0 &= (174{,}5;\; 0;\; -21{,}0) - (0;\; 14;\; 0)\\ &= (174{,}5;\; -14{,}0;\; -21{,}0)\text{ mm}\end{aligned}$$
+3. **Significado:** flecha fija de **`176,32 mm`** a `OV1`.
+
+::: {.callout-important}
+**Uso dual:** en entrenamiento $\mathbf{p}_{0,\text{gt}} = R_{\text{gt}}\mathbf{q}_0 + \mathbf{t}_{\text{gt}}$; en inferencia, Kabsch SVD alinea las 6 flechas $\mathbf{q}_k$ con la RM.
+:::
+:::
+::::
+
+::: {.notes}
+Esta diapositiva cierra el círculo entre la RM y el CAD. El punto `KP0` no es una posición en el paciente, sino una flecha fija del aplicador: restamos el pivote medio de bisagras `(0; 14; 0)` mm a la posición fija de `OV1` en `SpT` `(174,5; 0; −21,0)` mm y obtenemos el vector nominal `q₀ = (174,5; −14,0; −21,0)` mm (`176,32 mm` de largo). Nota técnica: `Z = −21,0 mm` es la separación lateral derecha respecto al eje central (`OV2` está en `Z = +0,8 mm`, a `21,8 mm`). El promedio de las 6 flechas `q̄_u` mide `176,39 mm` — justamente el brazo de palanca de la siguiente diapositiva.
+:::
+
+## Brazo de palanca (176,4 mm) y 6 puntos casi planos
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div class="anim-frame">
+  <video controls preload="metadata" playsinline poster="assets/anim/Escena01_PalancaYCuasiPlanaridad_poster.png">
+    <source src="assets/anim/Escena01_PalancaYCuasiPlanaridad.mp4" type="video/mp4">
+  </video>
+</div>
+```
+
+[Clip silencioso (`Escena01_PalancaYCuasiPlanaridad`, ~26 s, 1080p60) · Geometría real de `training/models.py`.]{.anim-caption}
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![Brazo de palanca de 176,4 mm y valores singulares de los 6 puntos clave.](assets/anim/Escena01_PalancaYCuasiPlanaridad_poster.png){width="92%"}
+:::
+
+::: {.notes}
+Fijaos en la geometría antes de hablar de redes: los 6 puntos que se ven dentro de la RM forman una lámina casi plana (s₃ apenas llega a 0,99 mm, razón s₃/s₁ = 0,018). Como el pivote del soporte queda a 176,4 mm, solo 5,95° de error angular se convierten en 17 mm de palanca en Val-A (18,3 mm teóricos). Al bajar a 0,33°, cae a 1,3 mm.
+:::
+
+## Kabsch SVD y refinamiento local sobre lúmenes
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div class="anim-frame">
+  <video controls preload="metadata" playsinline poster="assets/anim/Escena02_KabschYRefinadorLocal_poster.png">
+    <source src="assets/anim/Escena02_KabschYRefinadorLocal.mp4" type="video/mp4">
+  </video>
+</div>
+```
+
+[Clip silencioso (`Escena02_KabschYRefinadorLocal`, ~25 s, 1080p60) · Perfil ilustrativo + extremos reales de `Val-A`.]{.anim-caption}
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![Refinamiento local *coarse-to-fine* sobre el contraste de lúmenes (`pose_refiner.py`).](assets/anim/Escena02_KabschYRefinadorLocal_poster.png){width="92%"}
+:::
+
+::: {.notes}
+La red da un buen punto de partida, pero remata la precisión un algoritmo determinista de cero parámetros entrenables. En cada punto de O1, O2 e IU abre un disco perpendicular, busca contraste pico-menos-anillo (o inverso sin *dummies*), descarta *outliers* de vejiga o recto mediante IRLS y encoge el radio de 8,5 a 1,8 mm. Si el contraste final no supera 0,25, se rechaza solo para nunca empeorar la red.
+:::
+
+## Ángulos de bisagra entre ovoides y cinemática IU
+
+:::: {.columns}
+::: {.column width="46%"}
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<svg viewBox="0 0 540 360" width="100%" style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;" role="img" aria-label="Esquema de bisagras de ovoides y cinemática de la sonda IU">
+  <!-- Eje central soporte -->
+  <rect x="210" y="292" width="120" height="28" rx="6" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <text x="270" y="311" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#0F172A">Soporte SpT</text>
+
+  <!-- Sonda IU (slide + roll + pitch) -->
+  <line x1="270" y1="292" x2="270" y2="62" stroke="#0D9488" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 270 115 Q 270 72 298 48" fill="none" stroke="#0D9488" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="270" cy="240" r="7" fill="#D97706" stroke="#FFFFFF" stroke-width="2"/>
+  <rect x="229" y="252" width="82" height="20" rx="4" fill="#F8FAFC" opacity="0.94"/>
+  <text x="270" y="266" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="700" fill="#B45309">IUBRAKES</text>
+  <text x="308" y="54" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#0F766E">IU</text>
+  <!-- Flecha slide Z -->
+  <line x1="242" y1="150" x2="242" y2="105" stroke="#0D9488" stroke-width="2.5"/>
+  <polygon points="242,99 237,110 247,110" fill="#0D9488"/>
+  <text x="233" y="131" text-anchor="end" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="#0F766E">slide +Z</text>
+  <!-- Arco pitch ±5° -->
+  <path d="M 252 190 A 38 38 0 0 1 288 190" fill="none" stroke="#D97706" stroke-width="2.2" stroke-dasharray="4 3"/>
+  <rect x="237" y="164" width="66" height="19" rx="4" fill="#F8FAFC" opacity="0.95"/>
+  <text x="270" y="178" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#B45309">±5° pitch</text>
+
+  <!-- Tallos ovoides nominales (discontinuos) -->
+  <line x1="205" y1="262" x2="170" y2="145" stroke="#94A3B8" stroke-width="3" stroke-dasharray="6 5"/>
+  <line x1="335" y1="262" x2="370" y2="145" stroke="#94A3B8" stroke-width="3" stroke-dasharray="6 5"/>
+
+  <!-- Tallos ovoides articulados (theta1, theta2) -->
+  <line x1="205" y1="262" x2="112" y2="152" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/>
+  <line x1="335" y1="262" x2="428" y2="152" stroke="#2563EB" stroke-width="6" stroke-linecap="round"/>
+  <!-- Ovoides -->
+  <ellipse cx="105" cy="142" rx="28" ry="18" transform="rotate(-38 105 142)" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+  <ellipse cx="435" cy="142" rx="28" ry="18" transform="rotate(38 435 142)" fill="#DBEAFE" stroke="#2563EB" stroke-width="3"/>
+  <text x="105" y="147" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="800" fill="#0369A1">OV1</text>
+  <text x="435" y="147" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="800" fill="#1D4ED8">OV2</text>
+
+  <!-- Bisagras -->
+  <circle cx="205" cy="262" r="9" fill="#0284C7" stroke="#FFFFFF" stroke-width="2.5"/>
+  <circle cx="335" cy="262" r="9" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>
+  <text x="148" y="287" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="700" fill="#0369A1">OVOID1FIX</text>
+  <text x="392" y="287" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="700" fill="#1D4ED8">OVOID2FIX</text>
+
+  <!-- Arcos angulares θ1 y θ2 -->
+  <path d="M 183 198 A 66 66 0 0 0 154 207" fill="none" stroke="#0284C7" stroke-width="3"/>
+  <text x="163" y="191" text-anchor="middle" font-family="Inter,sans-serif" font-size="17" font-weight="800" fill="#0284C7">θ₁</text>
+  <path d="M 357 198 A 66 66 0 0 1 386 207" fill="none" stroke="#2563EB" stroke-width="3"/>
+  <text x="377" y="191" text-anchor="middle" font-family="Inter,sans-serif" font-size="17" font-weight="800" fill="#2563EB">θ₂</text>
+
+  <text x="270" y="348" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" fill="#64748B">Eje de bisagras +Y local · ángulos en SO(2) · esquema ilustrativo</text>
+</svg>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+| Pieza | Eje / Anclaje | Grado de libertad |
+| :--- | :--- | :--- |
+| `OV1` | `OVOID1FIX` (+Y) | $\theta_1 \in \text{SO}(2)$ |
+| `OV2` | `OVOID2FIX` (+Y) | $\theta_2 \in \text{SO}(2)$ |
+| `IU` | `IUFIX` / `IUBRAKES` | *slide*, *roll*, *pitch* $\pm 5^\circ$ |
+:::
+
+:::
+::: {.column width="54%"}
+- **Contexto local:** 6 puntos — `kp_pooled + p_c_norm` — + **FiLM** (*dummies* acuosas vs. vacío).
+- **Bisagras `head_hinges`:** predice $\theta_1, \theta_2$ en `OVOID1FIX` / `OVOID2FIX` con pérdida circular **$\text{SO}(2)$**.
+- **Sonda IU `head_iu_kinematics`:** usa el residuo `local_res` para *slide*, *roll* ($\text{SO}(2)$) y *pitch* ($\pm 5^\circ$).
+- **Residuo pivote:** ajuste acotado **$\pm 3\text{ mm}$** sin desarmar el soporte.
+
+::: {.callout-note}
+**Sin *dummies* acuosas (vacío de aire):** la U-Net usa el canal `dark`, **FiLM** cambia al modo contraste oscuro (head_dummy ≈ 0) y `pose_refiner.py` invierte el signo (s = −1). Ligaduras intactas siempre.
+:::
+:::
+::::
+
+::: {.notes}
+Mientras Kabsch SVD fija la orientación rígida global R del soporte sin pesos entrenables [@Lawrence2019], la parte densa (MLPs + FiLM [@Perez2018], `379.666` parámetros con `feature_dim=512` real en el checkpoint `ep80`) se ocupa únicamente de los grados de libertad articulados. Primero `local_feat_proj` (210→512) resume características locales invariantes a traslación y FiLM modula según si hay *dummies* acuosas o aire (head_dummy, BCE), abordando las estrategias de reconstrucción RM documentadas por Richart et al. [@Richart2018]. Cuando **no hay *dummies* acuosas** (lumen negro de aire/plástico), ocurren tres cosas coordinadas: (1) la `UNet 3D` se apoya en el canal `dark` — `clip((0,35−I)/0,35)` — y el gradiente `grad` en vez de `bright`; (2) `head_dummy` devuelve probabilidad ≈ 0 (o el usuario marca `has_dummies = 0`) y FiLM escala/desplaza `feat` hacia el régimen de vacío (en entrenamiento `erase_dummy_prob = 0,5` e `inject_dummy_prob = 0,3` equilibran ambos modos); y (3) `pose_refiner.py` invierte automáticamente el signo de contraste de `s = +1` (centro brillante) a `s = −1` (centro oscuro). De ahí salen: `head_hinges` (66.178 params, θ₁, θ₂ alrededor de +Y en OVOID1FIX/OVOID2FIX, pérdida geodésica circular SO(2), peso 0,5), `head_iu_kinematics` (34.307 params, slide_mm 0,05/mm, roll_rad 0,50/rad en SO(2) y pitch_delta_rad ±5° 1,00/rad en IUBRAKES a partir de `local_res`) y `head_centroid_residual` (±3 mm). La antigua `head_rot6d_delta` (68.998 params) solo queda por compatibilidad de `state_dict` [@Zhou2019]. El refinador local (d1f7d71) preserva explícitamente el *roll* y *pitch* de la IU.
+:::
+
+## Resultados Etapa 1: *warm-start* + refinador en CPU
+
+| Evaluación | Rotación | Pivote / IU | Estado |
+| :--- | :---: | :---: | :--- |
+| **14 casos (ep80):** `rot6d` → `kabsch_svd` | `6,13° →` **`1,73°`** | `17,15 →` **`3,14 mm`** | `live` |
+| **5-fold CV:** `kps6` vs `kps10_3d` | `8,22°` vs `8,95°` | `19,79` vs `23,37 mm` | `kps10` descartada |
+| **Refinador (14 casos perturbados)** | `5,97° →` **`0,35°`** | IU `6,18 →` **`0,88 mm`** | **`0` falsos pos.** |
+| **`Val-A` no visto (0,45 + 0,16 s)** | `5,95° →` **`0,33°`** | `17,01 →` **`1,30 mm`** | Validado CPU |
+| **`Val-B` no visto (0,60 + 0,20 s)** | `6,69° →` **`0,40°`** | `17,19 →` **`1,25 mm`** | Validado CPU |
+
+::: {.callout-warning}
+**Lección experimental:** añadir 4 puntos AP sin contraste (kps10_3d) empeoró el <abbr title="Validación Cruzada">CV</abbr>. El salto real vino del refinador físico local.
+:::
+
+::: {.notes}
+Sustituir la cabeza angular aprendida por Kabsch SVD uniforme bajó la mediana de 6,13° a 1,73°. Descartamos `kps10_3d` porque las caras AP en tejido no tienen contraste. En los dos casos no vistos, el refinador determinista reduce la rotación en más de un factor 15 en menos de 0,2 s.
+:::
+
+## Caso no visto en 3D Slicer (`Val-B`, 132303): antes del refinador
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div style="display:flex;justify-content:center;align-items:center;width:100%;flex:0 0 auto;margin-top:0.2rem;">
+  <img src="assets/fig_slicer_valb_antes.png" alt="Antes del refinador en 3D Slicer sobre el caso de validación no visto Val-B 132303: Etapa 1 sola (magenta) desplazada 6,69 grados y 9,29 mm respecto al GT anotado (cian)" style="display:block;max-width:100%;width:auto;height:auto;max-height:720px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;box-shadow:0 6px 20px rgba(15,23,42,0.06);">
+</div>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![](assets/fig_slicer_valb_antes.png){width="95%"}
+:::
+
+[**Antes del refinador (`Val-B`, `132303`, 0 PHI)** · La Etapa 1 sola (magenta) se desvía `6,69°` (`9,29 mm` en punta IU) respecto al GT anotado (cian).]{.anim-caption}
+
+::: {.notes}
+Captura real por conexión MCP con 3D Slicer 5.13 sobre el caso de validación no visto 132303 (sonda 189745-06, Ø6 mm y 30°, ovoides 25 mm). Mostrando solo la Etapa 1 (magenta) frente al GT anotado (cian), se ve al instante el efecto del brazo de palanca: 6,69° de giro residual sacan la sonda del lumen brillante en sagital y axial (9,29 mm en la punta) y bajan ambos ovoides en coronal. En la siguiente diapositiva activamos el refinador determinista.
+:::
+
+## Caso no visto en 3D Slicer (`Val-B`, 132303): tras `pose_refiner.py`
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div style="display:flex;justify-content:center;align-items:center;width:100%;flex:0 0 auto;margin-top:0.2rem;">
+  <img src="assets/fig_slicer_valb_despues.png" alt="Después del refinador en 3D Slicer sobre el caso de validación no visto Val-B 132303: Etapa 1 más pose_refiner (dorado) centrada dentro del halo del GT anotado (cian) con error de 0,40 grados y 0,80 mm, más 6 agujas V4 (naranja) frente a GT (verde)" style="display:block;max-width:100%;width:auto;height:auto;max-height:720px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;box-shadow:0 6px 20px rgba(15,23,42,0.06);">
+</div>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![](assets/fig_slicer_valb_despues.png){width="95%"}
+:::
+
+[**Tras `pose_refiner.py` (0,20 s CPU)** · Dorado centrado en el halo cian (0,40°, 0,80 mm punta IU) + 6 agujas V4 · *Etapa 1 hold-out real; V4 final entrenado en 14 casos (ver 5-fold CV en 5.2).*]{.anim-caption}
+
+::: {.notes}
+Exactamente los mismos planos, zoom y cámara 3D de la diapositiva anterior, ahora ocultando la salida sin refinar (magenta) y mostrando la predicción refinada (dorado) sobre un halo más grueso del GT (cian) para apreciar la coincidencia submilimétrica en sagital, axial, coronal y 3D (rotación 0,40°, pivote 1,25 mm, punta IU 0,80 mm). Nota metodológica importante para total transparencia: `132303` es estrictamente *hold-out* (no visto) para la Etapa 1 (latest_applicator_model_heatmap_kabsch_ep80.pth, split 12/2 con semilla 42) y `pose_refiner.py` no tiene pesos entrenables; en cambio, las 6 agujas V4 mostradas usan el *checkpoint* desplegado (needle_model_v4_cnn.pth), entrenado sobre los 14 casos únicos. Las métricas estrictamente sin fuga de Etapa 2 son las del `5-fold CV` de la diapositiva 5.2.
+:::
+
+# Módulo 3: Etapa 2 — Voladizo, PVE y Bayes
+
+[Módulo 3]{.module-header} [↓ Profundizar · → Siguiente módulo]{.nav-hint}
+
+::: {.callout-note}
+**Objetivo del módulo**
+
+Acoplar mecánica de vigas empotradas, límite físico de espesor de corte y fusión Bayesiana <abbr title="Máximo a Posteriori">MAP</abbr> para estimar trayectoria y punta.
+:::
+
+::: {.notes}
+Con los conectores ya refinados, recortamos cilindros locales de 32×32×32 vóxeles (24×24×50 mm) y aplicamos física clásica e inferencia bayesiana cerrada.
+:::
+
+## Viga en voladizo ($a_1 = 0$) e inversión de arco
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div class="anim-frame">
+  <video controls preload="metadata" playsinline poster="assets/anim/Escena03_VoladizoYInversionArco_poster.png">
+    <source src="assets/anim/Escena03_VoladizoYInversionArco.mp4" type="video/mp4">
+  </video>
+</div>
+```
+
+[Clip silencioso (`Escena03_VoladizoYInversionArco`, ~24 s, 1080p60) · Primitiva analítica exacta $F(2a_2 z_{\text{end}})/(2a_2)$.]{.anim-caption}
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![Modelo de aguja en voladizo ($a_1 = 0$), inversión de arco y 11 paradas.](assets/anim/Escena03_VoladizoYInversionArco_poster.png){width="92%"}
+:::
+
+::: {.notes}
+Aprovechamos dos simetrías: primero, el *roll* axial de 360° hace innecesario aprender cada ángulo acimutal; segundo, el empotramiento rígido del ovoide fija `a₁ = 0`. La mecánica real de instrumentos flexibles en canales curvos de cérvix ha sido modelada recientemente por Straathof et al. [@Straathof2024]. Al aumentar la curvatura, `z_end` retrocede de 35,00 a 34,22 mm, pero Newton-Raphson invierte `F(2a₂z_end)/(2a₂)` en 2–4 pasos (<10⁻¹² mm) manteniendo los 35 mm reales y situando las 11 paradas cada 2,5 mm. Nota técnica auditada: el código usa `2a₂` en el denominador (con `0,5` ya dentro de `F`).
+:::
+
+## Anisotropía de vóxel y límite físico PVE
+
+:::: {.columns}
+::: {.column width="54%"}
+- **Anisotropía T2:** $s_x=s_y\approx 0{,}3125\text{ mm}$ vs. $s_z\approx 2{,}70\text{ mm}$ (**8,6×**).
+- **Proyección en punta (20°):**
+  $$\sigma_{L,\text{slice}} = \|\mathbf{s}\odot\hat{\mathbf{t}}_{\text{tip}}\|_2 \approx 2{,}54\text{ mm}$$
+- **Suelo irreducible (<abbr title="Efecto de Volumen Parcial">PVE</abbr>):**
+  $$\sigma_{\text{PVE}} = \frac{\sigma_{L,\text{slice}}}{\sqrt{12}} \approx 0{,}73\text{ mm}\;(0{,}78\text{ axial})$$
+:::
+::: {.column width="46%"}
+::: {.callout-important}
+**Anti-sobreconfianza**
+
+Imponer $\sigma_{\text{net,eff}}^2 = \max(\sigma_{\text{net}}^2, \sigma_{\text{PVE}}^2)$ impide que la red afirme una precisión inferior al límite de discretización del corte.
+:::
+
+```{=html}
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-val">8,6×</div><div class="kpi-lbl">Razón s_z / s_x</div></div>
+  <div class="kpi-card warning"><div class="kpi-val">2,54</div><div class="kpi-lbl">σ_slice (mm, 20°)</div></div>
+  <div class="kpi-card accent"><div class="kpi-val">0,73</div><div class="kpi-lbl">Cota σ_PVE (mm)</div></div>
+</div>
+```
+:::
+::::
+
+::: {.notes}
+Más del 95% de la incertidumbre longitudinal proviene del espesor de corte de la RM. Con cuantización uniforme en `[-σ/2, +σ/2]`, la varianza irreducible es `σ² / 12`. Esa cota entra literalmente en la inferencia MAP de la siguiente diapositiva.
+:::
+
+## Fusión Bayesiana MAP de la punta con cota PVE
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div class="anim-frame">
+  <video controls preload="metadata" playsinline poster="assets/anim/Escena04_FusionBayesianaPVE_poster.png">
+    <source src="assets/anim/Escena04_FusionBayesianaPVE.mp4" type="video/mp4">
+  </video>
+</div>
+```
+
+[Clip silencioso (`Escena04_FusionBayesianaPVE`, ~25 s, 1080p60) · Perfil ilustrativo + fórmula MAP/PVE exacta.]{.anim-caption}
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![Fusión Bayesiana MAP entre regla de quirófano y cabeza visual 1D con cota PVE.](assets/anim/Escena04_FusionBayesianaPVE_poster.png){width="92%"}
+:::
+
+::: {.notes}
+Tres escenarios con la misma fórmula cerrada gaussiana. Punta nítida (σ_net = 1,2 mm): la RM corrige la retracción hasta 30,5 ± 1,1 mm. Punta difusa o artefacto (σ_net = 8,0 mm): el sistema se repliega con seguridad hacia la regla (34,2 ± 2,4 mm). Red sobreconfiada (σ_raw = 0,25 mm): la cota física `σ_PVE = 0,73 mm` frena la anchura mínima y da 29,9 ± 0,7 mm. Sobre el valor de `σ_tool = 2,5 mm`, Martin et al. [@AMartin2021] midieron `1,8 ± 1,4 mm` (máx `6,7 mm`) en agujas plásticas a 3 cm y Karius et al. [@Karius2026] reportaron `1,3 ± 0,4 mm` longitudinal en titanio con *template*, subrayando que en plástico resulta clave la localización directa en RM.
+:::
+
+## Etapa 2 en 3D Slicer (`Val-B`, 132303): caso típico OOF y ROI
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div style="display:flex;justify-content:center;align-items:center;width:100%;flex:0 0 auto;margin-top:0.2rem;">
+  <img src="assets/fig_slicer_e2_valb_oof.png" alt="Agujas V4 out-of-fold en 3D Slicer sobre el caso típico Val-B 132303 (Fold 1, 0 por ciento de fuga): GT real (verde), recta nominal L_nom (gris), predicción V4 OOF (naranja) y prisma ROI local de 24 por 24 por 50 mm alrededor de la aguja 1R" style="display:block;max-width:100%;width:auto;height:auto;max-height:720px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;box-shadow:0 6px 20px rgba(15,23,42,0.06);">
+</div>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![](assets/fig_slicer_e2_valb_oof.png){width="95%"}
+:::
+
+[**Caso típico sin fuga (`Val-B`, 132303, Fold 1 OOF)** · 6 agujas V4 *out-of-fold* (punta 3,30 mm, MTRE 1,33 mm) y el **prisma ROI `24×24×50 mm`** que recibe la CNN (residuo de registro 0,00 mm).]{.anim-caption}
+
+::: {.notes}
+Captura real en 3D Slicer 5.13 usando un modelo Fold 1 entrenado en `raptor` sin ver nunca `132303` (0 % de fuga también en Etapa 2, sin tocar los pesos desplegados en `models/`). El prisma azul translúcido muestra el volumen exacto de `24×24×50 mm` (32×32×32 vóxeles) recortado a lo largo del canal `1R` (deflexión lateral real de 5,15 mm). En sagital y axial se aprecian los vacíos de señal oscuros de las 6 agujas junto a la sonda IU; la predicción V4 OOF (naranja) sigue de cerca el GT verde (media en las 6 agujas de 132303: punta 3,30 mm, MTRE 1,33 mm vs. recta nominal 3,41 mm).
+:::
+
+## Etapa 2 en 3D Slicer (IU6RectaO20N30): retracción severa OOF
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div style="display:flex;justify-content:center;align-items:center;width:100%;flex:0 0 auto;margin-top:0.2rem;">
+  <img src="assets/fig_slicer_e2_fold3_oof.png" alt="Agujas V4 out-of-fold en 3D Slicer sobre el caso de retracción severa IU6RectaO20N30 (Fold 3, 0 por ciento de fuga): lado derecho normal frente a agujas izquierdas retraídas de menos 10,8 a menos 12,5 mm donde tanto la recta nominal como V4 OOF sobrepasan la punta GT real" style="display:block;max-width:100%;width:auto;height:auto;max-height:720px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;box-shadow:0 6px 20px rgba(15,23,42,0.06);">
+</div>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![](assets/fig_slicer_e2_fold3_oof.png){width="95%"}
+:::
+
+[**Retracción severa sin fuga (`IU6RectaO20N30`, Fold 3 OOF)** · En `1L–3L` (retraídas −10,8 a −12,5 mm), **ni siquiera la cabeza visual (L_vis ≈ 30,2 mm) detecta el acortamiento**: por eso urgen más casos retraídos.]{.anim-caption}
+
+::: {.notes}
+Contraste honesto 100 % sin fuga (Fold 3 OOF entrenado en `raptor` excluyendo `IU6RectaO20N30` y `IUCurvaO20N30`, registro exacto con residuo 0,00 mm). Lado derecho normal (`1R–3R`, ΔL entre −1,75 y +0,92 mm): V4 OOF queda en 1,82–3,77 mm de punta. Lado izquierdo retraído (`1L: −10,78 mm`, `2L: −10,72 mm`, `3L: −12,48 mm`): el prisma ROI de 50 mm en `3L` y el corte axial +5 mm sobre la punta GT demuestran visualmente que la cabeza visual 1D predice `L_vis = 29,77–30,51 mm` y sobrepasa la punta real en 10,9–12,7 mm. Hallazgo clave: no falla solo por el *prior* de regla, sino porque con un solo otro paciente muy retraído en entrenamiento la red aún no ha visto suficientes retracciones severas.
+:::
+
+# Módulo 4: Auditoría, Clínica y Hoja de Ruta
+
+[Módulo 4]{.module-header} [↓ Profundizar · ← Módulo anterior]{.nav-hint}
+
+::: {.callout-note}
+**Objetivo del módulo**
+
+Presentar las métricas auditadas sin fuga, el impacto real en cascada sobre 3D Slicer y el protocolo asistido seguro.
+:::
+
+::: {.notes}
+Cerramos con transparencia total: qué se invalidó, qué queda pendiente en el Fold 3 y cómo desplegar UtrechtTool de forma segura y conforme al RGPD.
+:::
+
+## Auditoría sin fuga: 5-fold CV real en 84 agujas
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div class="anim-frame">
+  <video controls preload="metadata" playsinline poster="assets/anim/Escena05_AblacionHonesta5Fold_poster.png">
+    <source src="assets/anim/Escena05_AblacionHonesta5Fold.mp4" type="video/mp4">
+  </video>
+</div>
+```
+
+[Clip silencioso (`Escena05_AblacionHonesta5Fold`, ~25 s, 1080p60) · Métricas reales auditadas (commit d1f7d71).]{.anim-caption}
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![Auditoría sin fuga: cifras invalidadas, ablación V2/V3/V4 y desglose por pliegue.](assets/anim/Escena05_AblacionHonesta5Fold_poster.png){width="92%"}
+:::
+
+::: {.notes}
+Las cifras de noviembre (94,4%) estaban infladas por 1 RM duplicada en 15 carpetas y memorización vía `proto_bank` (la CNN tenía pesos a cero). Al evaluar sin fuga en 5-fold CV real, V4 sube del 20,2% de la recta al 34,5% (+14,3 pp), y quitar el *prior* de regla empeora (V3: 29,8%). Cuatro pliegues quedan en 2,25–3,17 mm; casi todo el error pendiente está en las retracciones severas del Fold 3 (6,19 mm).
+:::
+
+## Impacto en cascada sobre casos no vistos (CPU local)
+
+| Caso no visto | Flujo | Rotación | Pivote | Punta IU | **Punta V4** | **<abbr title="Error Medio de Reconstrucción de Trayectoria">MTRE</abbr> V4** |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`Val-A` (145602)** | Solo Etapa 1 (0,45 s) | `5,95°` | `17,01 mm` | `5,23 mm` | `3,96 mm` | `2,58 mm` |
+| **`Val-A` (145602)** | **+ Refinador (0,16 s)** | **`0,33°`** | **`1,30 mm`** | **`1,11 mm`** | **`1,98 mm`** | **`1,39 mm`** |
+| **`Val-B` (132303)** | Solo Etapa 1 (0,60 s) | `6,69°` | `17,19 mm` | `9,29 mm` | `5,91 mm` | `4,42 mm` |
+| **`Val-B` (132303)** | **+ Refinador (0,20 s)** | **`0,40°`** | **`1,25 mm`** | **`0,80 mm`** | **`3,63 mm`** | **`1,93 mm`** |
+
+::: {.callout-tip}
+**Efecto dominó:** corregir `~6°` antes de recortar cilindros reduce a la mitad el error de las agujas **sin reentrenar ninguna red**.
+:::
+
+[*Nota metodológica:* `Val-A` (145602) y `Val-B` (132303) son *hold-out* reales para **Etapa 1** (`seed=42`, 12/2); `pose_refiner.py` tiene `0` parámetros. Las columnas **V4** emplean el *checkpoint* final desplegado (14 casos); la evaluación estrictamente sin fuga de V4 está en **5-fold CV (diapo 5.2)**.]{.anim-caption}
+
+::: {.notes}
+Cuando los conectores de la Etapa 1 llegan girados 6°, el cilindro de la Etapa 2 entra oblicuo y la punta empeora a 4–6 mm. Intercalar solo 0,2 s de refinamiento determinista baja `Val-A` a 1,98 mm y `Val-B` a 3,63 mm en CPU local. Transparencia de evaluación: ambos casos son no vistos (*hold-out* real con `split_train_val`, val_ratio=0.2 y seed=42) para la Etapa 1 (heatmap_kabsch_ep80), y `pose_refiner.py` es determinista (0 parámetros entrenables). Las columnas V4 muestran el comportamiento en cascada del *checkpoint* final `needle_model_v4_cnn.pth` (entrenado en los 14 casos únicos); para las cifras estrictamente fuera de muestra de Etapa 2 debe citarse el `5-fold CV` de la diapositiva 5.2 (V4: 34,5% ≤ 2 mm; Fold 1/2/4/5: 2,25–3,17 mm; Fold 3: 6,19 mm).
+:::
+
+## Interfaz real en 3D Slicer: flujo en tres clics
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div style="display:flex;justify-content:center;align-items:center;width:100%;flex:0 0 auto;margin-top:0.2rem;">
+  <img src="assets/fig_slicer_ui_utrechttool.png" alt="Panel real de Utrecht Applicator Tool en 3D Slicer (commit d1f7d71): casilla de refinado automático sobre RM, botón 1 de Etapa 1, botón 1b de refinamiento local Kabsch y botón 2 de agujas V4, todo en CPU local" style="display:block;max-width:100%;width:auto;height:auto;max-height:720px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;box-shadow:0 6px 20px rgba(15,23,42,0.06);">
+</div>
+```
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![](assets/fig_slicer_ui_utrechttool.png){width="93%"}
+:::
+
+[Panel real de `Utrecht Applicator Tool` en 3D Slicer (`d1f7d71`, CPU local) · casilla de refinado automático, botón 1 (Etapa 1), botón 1b (pose_refiner.py) y botón 2 (agujas V4).]{.anim-caption}
+
+::: {.notes}
+Vista real del módulo Utrecht Applicator Tool desplegado en la subsección «5. Ejecución» de 3D Slicer 5.13 [@Fedorov2012], commit d1f7d71. El usuario ejecuta la Etapa 1 (botón azul) con refinamiento automático activado por defecto (casilla superior), puede volver a centrar la pose con un clic tras cualquier ajuste manual (botón naranja 1b) y, solo tras validar los tres planos MPR, lanza la reconstrucción de agujas V4 (botón verde 2). Ninguna imagen RM sale del equipo clínico.
+:::
+
+## Demo Parte 1: preparación del caso y aplicador
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div class="anim-frame">
+  <video controls preload="metadata" playsinline poster="assets/anim/Demo_PreparacionUtrechtTool_Slicer_poster.png">
+    <source src="assets/anim/Demo_PreparacionUtrechtTool_Slicer.mp4" type="video/mp4">
+  </video>
+</div>
+```
+
+[Demo Parte 1/2 (34 s, 1080p30, 2,5 MB) · Flujo previo real en 3D Slicer: carga RM T2, checkpoints .pth, aplicador Elekta (`Ø6 mm / 30°`, `O25`) y agujas `1–3` a `40 mm`.]{.anim-caption}
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![Demo Parte 1: carga de RM, modelos autodescubiertos, selección del aplicador Elekta y lectura de regla.](assets/anim/Demo_PreparacionUtrechtTool_Slicer_poster.png){width="92%"}
+:::
+
+::: {.notes}
+Primera mitad de la demo real en 3D Slicer 5.13 sobre `Val-B` (132303) antes de lanzar cualquier red neuronal: 1) carga local de la RM T2 (512×512×56, 0,31×0,31×2,70 mm); 2) autodescubrimiento de los dos checkpoints activos en `models/` y detección del espesor de corte y modo con dummies acuosas; 3) selección exacta del aplicador Elekta Utrecht (sonda Ø6 mm / 30° y ovoides de 25 mm); 4) marcado de agujas activas `1–3` en O1 y O2 con `L_nom = 40 mm`, tangencia estricta `a₁ = 0` y `σ_rule = 2,50 mm`. Termina exactamente en la sección «5. Ejecución» para enlazar con la Parte 2.
+:::
+
+## Demo Parte 2: ejecución en portátil de 2018 sin GPU
+
+::: {.content-visible when-format="html"}
+
+```{=html}
+<div class="anim-frame">
+  <video controls preload="metadata" playsinline poster="assets/anim/Demo_FlujoUtrechtTool_Slicer_poster.png">
+    <source src="assets/anim/Demo_FlujoUtrechtTool_Slicer.mp4" type="video/mp4">
+  </video>
+</div>
+```
+
+[Demo Parte 2/2 (49 s, 1080p30, 5,1 MB) · **Dell Latitude 5490** (i5-8350U @ 1,70 GHz, 24 GB RAM, sin GPU dedicada): `1,44 + 0,57 + 0,88 = 2,89 s` CPU.]{.anim-caption}
+
+:::
+
+::: {.content-visible when-format="pdf"}
+![Demo real del flujo completo en 3D Slicer sobre portátil sin GPU (2,89 s totales en CPU).](assets/anim/Demo_FlujoUtrechtTool_Slicer_poster.png){width="92%"}
+:::
+
+::: {.notes}
+Vídeo silencioso de 49 s montado con capturas reales de 3D Slicer 5.13 sobre `Val-B` (132303), incluyendo barrido sagital real y órbita 3D real. Los tiempos proceden de la ejecución real en un portátil de 2018 sin GPU dedicada (Dell Latitude 5490, Intel Core i5-8350U @ 1,70 GHz, 24 GB RAM, Intel UHD 620): 1,44 s Etapa 1 + 0,57 s `pose_refiner.py` + 0,88 s Etapa 2 V4 = 2,89 s totales en CPU local, con 0 PHI externo. Etapa 1 es hold-out real; las 6 agujas V4 mostradas usan el checkpoint final desplegado (evaluación sin fuga en 5-fold CV, diapo 5.2).
+:::
+
+## Seguridad clínica, RGPD y modo asistido
+
+:::: {.columns}
+::: {.column width="50%"}
+### Flujo *human-in-the-loop*
+1. Inferencia **100 % en CPU local** (0 <abbr title="Información Personal Protegida">PHI</abbr> externo).
+2. Revisar **Etapa 1 + Paso 1b** en 3 planos.
+3. Registrar `L_nom` ($\sigma_{\text{tool}}=2{,}5\text{ mm}$).
+4. Revisar semáforo QA de **Etapa 2** antes de exportar `RTPLAN`.
+:::
+::: {.column width="50%"}
+::: {.callout-caution}
+**Puertas de seguridad obligatorias**
+
+- Verificar ausencia de inversión 180° y cruces no físicos.
+- Inspeccionar cada punta con $|\Delta L| > 5\text{ mm}$ y comprobar $R_{\min}\ge 15\text{ mm}$.
+- Guardar `*_utrecht_session.json` para auditar *warm-start* vs. plan aprobado.
+:::
+:::
+::::
+
+::: {.notes}
+El cumplimiento RGPD se resuelve manteniendo todo en la propia estación de Slicer. En piloto prospectivo mediremos ahorro de tiempo, desplazamientos manuales post-*warm-start* y diferencias dosimétricas en TPS (`D90% CTV-HR`, `D2cc` vejiga/recto/sigma).
+:::
+
+## Conclusiones y hoja de ruta
+
+:::: {.columns}
+::: {.column width="52%"}
+### Mensajes clave
+1. **IA + física exacta:** Kabsch, `a₁=0`, Newton y MAP+PVE compensan cohortes pequeñas.
+2. **Auditoría sin fuga:** publicar también lo descartado (`kps10_3d`, `V3`, `Fold 3`).
+3. **Cuello de botella:** diversidad de casos, no tamaño de red.
+:::
+::: {.column width="48%"}
+### Próximos pasos
+- **Más casos con retracción** ($\Delta L < -5\text{ mm}$) y deduplicación automática por MD5.
+- **Geneva / Venezia:** redefinir *keypoints* 3D en Etapa 1; **alta transferibilidad** local en Etapa 2.
+- **Criterio <abbr title="Sistema de Planificación de Tratamientos">TPS</abbr>:** `D90% CTV-HR < 3%` y `D2cc OAR < 2%`.
+:::
+::::
+
+::: {.notes}
+Muchas gracias. Resumen en una frase: redes pequeñas apoyadas en geometría y propagación de incertidumbres, evaluadas sin fuga de datos, listas para crecer hacia más casos y aplicadores Geneva [@NavarroCampos2022] o Venezia, en línea con los últimos trabajos de digitalización automática en RM [@Shaaer2022; @Kostoulas2025; @Kim2026]. Quedo abierto a preguntas.
+:::
+
+## Referencias bibliográficas
+
+::: {#refs}
+:::

@@ -1,0 +1,16 @@
+.quarto/
+*.log
+*.aux
+*.toc
+*.out
+*.nav
+*.snm
+*.vrb
+__pycache__/
+*.pyc
+.DS_Store
+
+# Notas privadas del orador (no publicar en GitHub Pages)
+guia_orador_utrecht_tool.qmd
+guia_orador_utrecht_tool.html
+guia_orador.css

@@ -1,0 +1,9 @@
+# Frases prohibidas fuera de sources/raw/ y _meta/ (coincidencia palabra completa, sin distinguir mayúsculas)
+# Privacidad (nombres de personas / pacientes / rutas personales)
+Antonio
+Otal
+Palacin
+Calatayud
+Vijande
+case_patient_20261105_145602
+laptop-antonio

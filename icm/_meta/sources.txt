@@ -1,0 +1,8 @@
+# Alias cortos para citas en _tools/quotes.py
+modelos = MODELOS_IA_Y_HOJA_RUTA_CLINICA.md
+incertidumbre = NEEDLE_UNCERTAINTY_AND_KINEMATICS.md
+capas = CAPAS_ENTRENABLES_Y_COMPONENTES_ANALITICOS.md
+manual = MANUAL_TECNICO.md
+refiner = pose_refiner.py
+needle_py = needle_models.py
+models_py = models.py
