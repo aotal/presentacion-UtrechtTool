@@ -853,6 +853,28 @@ UtrechtTool · Física Médica
           display:block!important;
       }</style></aside>
 </section>
+<section id="articulación-de-bisagras-e-iu-reajuste-kabsch-svd" class="slide level2">
+<h2>Articulación de bisagras e IU + reajuste Kabsch SVD</h2>
+<div class="anim-frame">
+  <video controls="" preload="metadata" playsinline="" poster="assets/anim/Escena07_ArticulacionYReajusteKabsch_poster.png">
+    <source src="assets/anim/Escena07_ArticulacionYReajusteKabsch.mp4" type="video/mp4">
+  </video>
+</div>
+<p><span class="anim-caption">Clip silencioso (<code>Escena07_ArticulacionYReajusteKabsch</code>, ~21 s, 1080p60) · CAD real Elekta (0 PHI) · doble vista sincronizada (lateral 3/4 + lupa cenital) · bucle acoplado ilustrativo.</span></p>
+<aside class="notes">
+<p>Aquí cerramos la intuición geométrica de las cabezas articuladas en doble vista sincronizada sobre las mallas CAD reales de Elekta (<code>UtrechtConfiguration.json</code>, 0 PHI): en la lupa cenital (plano <code>X–Z</code> desde <code>+Y</code>) se ve la apertura real en tijera de las bisagras <code>OVOID1FIX</code> / <code>OVOID2FIX</code> — <code>θ₁ = +10°</code>, <code>θ₂ = −10°</code> ilustrativos exagerados —, y en la vista lateral 3/4 anatómica se aprecian tanto el desplazamiento axial <code>slide +11 mm</code> como el cabeceo <code>pitch −7°</code> ilustrativo — en el modelo real acotado a <code>±5°</code> — de la sonda IU teal por debajo de los colpostatos. Cada cambio articular desplaza los puntos clave y dispara un <strong>nuevo reajuste rígido Kabsch SVD</strong> <span class="citation" data-cites="Lawrence2019">(<a href="#/referencias-bibliográficas" role="doc-biblioref" onclick="">Lawrence et&nbsp;al. 2019</a>)</span>: el primero es grande porque los ovoides + tallos concentran el 90 % del peso — <code>20,9 → 10,5 mm</code> —; el segundo es un micro-ajuste fino porque la IU pesa solo el 10 % — <code>6,8 → 0,0 mm</code> —. Matiz de transparencia: la red neuronal de Etapa 1 estima en una sola pasada <em>feed-forward</em>, <code>UNet → KPs → Kabsch → bisagras/IU</code>; el bucle iterativo mostrado ilustra didácticamente el acoplamiento físico entre articulaciones y pose rígida en cinemática directa y en <code>pose_refiner.py</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
 <section id="resultados-etapa-1-warm-start-refinador-en-cpu" class="slide level2">
 <h2>Resultados Etapa 1: <em>warm-start</em> + refinador en CPU</h2>
 <table class="caption-top">
