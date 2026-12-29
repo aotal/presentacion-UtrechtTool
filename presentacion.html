@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.11.9">
 
   <meta name="author" content="UtrechtTool · Física Médica">
-  <meta name="dcterms.date" content="2026-12-27">
+  <meta name="dcterms.date" content="2026-12-29">
   <title>IA + Física Geométrica para Braquiterapia Utrecht en RM</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -55,7 +55,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  <link rel="stylesheet" href="presentacion_files/libs/revealjs/dist/theme/quarto-7a70ad2b4dd0f813e47b2cbfffb80060.css">
+  <link rel="stylesheet" href="presentacion_files/libs/revealjs/dist/theme/quarto-4022bb2516b50872f0f67f7353b8745d.css">
   <script>window.backupDefine = window.define; window.define = undefined;</script><script src="assets/katex/katex.min.js"></script>
   <script>document.addEventListener("DOMContentLoaded", function () {
  var mathElements = document.getElementsByClassName("math");
@@ -182,7 +182,7 @@ UtrechtTool · Física Médica
 </div>
 </div>
 
-  <p class="date">2026-12-27</p>
+  <p class="date">2026-12-29</p>
 </section>
 <section>
 <section id="módulo-1-contexto-y-arquitectura" class="title-slide slide level1 center">
@@ -313,7 +313,7 @@ UtrechtTool · Física Médica
         <div class="arch-node primary">Bisagras + IU<small>θ₁, θ₂ (SO2) · FiLM</small></div>
       </div>
       <span class="arch-arr">→</span>
-      <div class="arch-node algo">Refinador local<small>IRLS, ~0,2 s</small></div>
+      <div class="arch-node algo">Refinador local<small>Híbrido SpT+IU</small></div>
       <span class="arch-arr">→</span>
       <div class="arch-node gate">Revisión humana<small>3D Slicer</small></div>
     </div>
@@ -753,7 +753,7 @@ UtrechtTool · Física Médica
 </div>
 <p><span class="anim-caption">Clip silencioso (<code>Escena02_KabschYRefinadorLocal</code>, ~25 s, 1080p60) · Perfil ilustrativo + extremos reales de <code>Val-A</code>.</span></p>
 <aside class="notes">
-<p>La red da un buen punto de partida, pero remata la precisión un algoritmo determinista de cero parámetros entrenables. En cada punto de O1, O2 e IU abre un disco perpendicular, busca contraste pico-menos-anillo (o inverso sin <em>dummies</em>), descarta <em>outliers</em> de vejiga o recto mediante IRLS y encoge el radio de 8,5 a 1,8 mm. Si el contraste final no supera 0,25, se rechaza solo para nunca empeorar la red.</p>
+<p>La red da un buen punto de partida, pero remata la precisión un algoritmo determinista de cero parámetros entrenables. En cada punto de O1, O2 e IU abre un disco perpendicular, busca contraste pico-menos-anillo (o inverso sin <em>dummies</em>), descarta <em>outliers</em> de vejiga o recto mediante IRLS y encoge el radio de 8,5 a 1,8 mm. Si el contraste final no supera 0,25, se rechaza solo para nunca empeorar la red. Desde el commit <code>735ffc1</code>, si el canal IU diverge localmente — <code>9,54°–10,19°</code> en <code>Val-A</code>/<code>Val-B</code> —, cambia automáticamente a un <strong>flujo híbrido desacoplado en 3 subpasos</strong> que veremos en la diapositiva <code>3.11</code>.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -875,6 +875,90 @@ UtrechtTool · Física Médica
           display:block!important;
       }</style></aside>
 </section>
+<section id="refinador-híbrido-desacoplado-spt-iu-735ffc1" class="slide level2">
+<h2>Refinador híbrido desacoplado SpT + IU — 735ffc1</h2>
+<div class="columns">
+<div class="column" style="width:46%;">
+<div class="box-warning">
+<p><strong>Diagnóstico en vivo — <code>Val-A</code> / <code>Val-B</code></strong></p>
+<ul>
+<li><code>13/14</code> RM limpias (<code>145602</code>: <code>0,64/0,58/0,57</code>).</li>
+<li><code>d = 4 mm</code>: solo <code>4/14</code> (<code>2</code> limpios <code>15°</code>).</li>
+<li>Error <code>IUT</code> vs <code>SpT</code>: <strong><code>9,54°–10,19°</code></strong> → <code>fc = +0,01</code>.</li>
+</ul>
+</div>
+<div class="box-agent">
+<p><strong>3 subpasos — <code>pose_refiner.py</code></strong></p>
+<ol type="1">
+<li>Conjunto <code>O1+O2+IU</code> si contraste <code>≥ 0,45</code>.</li>
+<li>Si diverge → <strong><code>SpT</code> en <code>O1+O2</code></strong> → <strong><code>RollIU ±45°</code>, <code>PitchIU ±5°</code></strong> → pulido <code>4,0→2,4→1,4 mm</code>.</li>
+</ol>
+</div>
+</div><div class="column" style="width:54%;">
+<table class="caption-top">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 35%">
+<col style="width: 35%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Benchmark</th>
+<th style="text-align: center;"><code>JOINT</code> <code>d1f7d71</code></th>
+<th style="text-align: center;"><strong>Híbrido <code>735ffc1</code></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>14 casos</strong> <code>±10°</code> IU</td>
+<td style="text-align: center;"><code>5,85° · 9,25 mm</code></td>
+<td style="text-align: center;"><strong><code>2,40° · 1,51 mm</code></strong> <code>13/14</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong><code>081111</code></strong> control</td>
+<td style="text-align: center;">Rechazado</td>
+<td style="text-align: center;"><strong>Rechazado · <code>0</code> FP</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong><code>Val-A</code></strong> <code>145602</code></td>
+<td style="text-align: center;"><code>fc +0,01 · 5,51° · 10,49°</code></td>
+<td style="text-align: center;"><strong><code>fc +0,32 · 2,54° · 6,01°</code></strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Tests</strong></td>
+<td style="text-align: center;"><code>3/3 OK</code></td>
+<td style="text-align: center;"><strong><code>4/4 OK</code></strong></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-warning callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Advertencia</strong></p>
+</div>
+<div class="callout-content">
+<p><strong>Límite abierto:</strong> aún sin optimizar <code>slide_mm</code> (<code>+9,43 mm</code> en <code>Val-A</code>); siguiente mejora prevista: <code>±12 mm</code>.</p>
+</div>
+</div>
+</div>
+</div></div>
+<aside class="notes">
+<p>Esta actualización — commit <code>735ffc1</code>, tras corregir la carga en Slicer con el <em>stub</em> oculto <code>pose_refiner(ScriptedLoadableModule)</code> en <code>524a272</code> — nació directamente de la auditoría en vivo sobre <code>Val-A</code> <code>145602</code> y <code>Val-B</code> <code>132303</code> en <code>antonio-desktop</code>. Comprobamos que <code>13/14</code> RM tienen señal limpia en <code>O1</code>, <code>O2</code> e <code>IU</code> — solo <code>081111</code> es débil —, pero la cabeza <code>head_iu_kinematics</code> cometía un error angular local <code>IUT</code> vs <code>SpT</code> de <code>9,54°–10,19°</code> porque solo había <code>2</code> casos limpios <code>d = 4 mm, 15°</code> en entrenamiento (<code>145602</code> tiene además la curva IU más corta, <code>83,3 mm</code>). En modo conjunto, la IU actuaba como <em>outlier</em> y hacía caer <code>fc</code> a <code>+0,01</code>. Con el modo híbrido desacoplado de 3 subpasos — cinemática exacta de Elekta <code>compute_iu_transforms</code>, <code>RollIU ±45°</code> y <code>PitchIU ±5°</code> —, <code>Val-A</code> pasa a aceptarse — <code>fc = +0,32</code>, <code>SpT 5,51° → 2,54°</code>, <code>IUT 10,49° → 6,01°</code> — manteniendo <code>0</code> falsos positivos en <code>081111</code>. El siguiente paso abierto es optimizar también <code>slide_mm</code> acotado a <code>±12 mm</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
 <section id="resultados-etapa-1-warm-start-refinador-en-cpu" class="slide level2">
 <h2>Resultados Etapa 1: <em>warm-start</em> + refinador en CPU</h2>
 <table class="caption-top">
@@ -906,18 +990,24 @@ UtrechtTool · Física Médica
 <td style="text-align: left;"><code>kps10</code> descartada</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><strong>Refinador (14 casos perturbados)</strong></td>
+<td style="text-align: left;"><strong>Refinador (14 casos, perturb. global)</strong></td>
 <td style="text-align: center;"><code>5,97° →</code> <strong><code>0,35°</code></strong></td>
 <td style="text-align: center;">IU <code>6,18 →</code> <strong><code>0,88 mm</code></strong></td>
 <td style="text-align: left;"><strong><code>0</code> falsos pos.</strong></td>
 </tr>
 <tr class="even">
+<td style="text-align: left;"><strong>Híbrido <code>735ffc1</code> (global + <code>±10°</code> IU)</strong></td>
+<td style="text-align: center;"><code>5,85° →</code> <strong><code>2,40°</code></strong></td>
+<td style="text-align: center;">IU <code>9,25 →</code> <strong><code>1,51 mm</code></strong></td>
+<td style="text-align: left;"><code>13/14</code> · <strong><code>0</code> FP</strong></td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;"><strong><code>Val-A</code> no visto (0,45 + 0,16 s)</strong></td>
 <td style="text-align: center;"><code>5,95° →</code> <strong><code>0,33°</code></strong></td>
 <td style="text-align: center;"><code>17,01 →</code> <strong><code>1,30 mm</code></strong></td>
 <td style="text-align: left;">Validado CPU</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;"><strong><code>Val-B</code> no visto (0,60 + 0,20 s)</strong></td>
 <td style="text-align: center;"><code>6,69° →</code> <strong><code>0,40°</code></strong></td>
 <td style="text-align: center;"><code>17,19 →</code> <strong><code>1,25 mm</code></strong></td>
@@ -1303,7 +1393,7 @@ UtrechtTool · Física Médica
 </div>
 <p><span class="anim-caption">Panel real de <code>Utrecht Applicator Tool</code> en 3D Slicer (<code>d1f7d71</code>, CPU local) · casilla de refinado automático, botón 1 (Etapa 1), botón 1b (pose_refiner.py) y botón 2 (agujas V4).</span></p>
 <aside class="notes">
-<p>Vista real del módulo Utrecht Applicator Tool desplegado en la subsección «5. Ejecución» de 3D Slicer 5.13 <span class="citation" data-cites="Fedorov2012">(<a href="#/referencias-bibliográficas" role="doc-biblioref" onclick="">Fedorov et&nbsp;al. 2012</a>)</span>, commit d1f7d71. El usuario ejecuta la Etapa 1 (botón azul) con refinamiento automático activado por defecto (casilla superior), puede volver a centrar la pose con un clic tras cualquier ajuste manual (botón naranja 1b) y, solo tras validar los tres planos MPR, lanza la reconstrucción de agujas V4 (botón verde 2). Ninguna imagen RM sale del equipo clínico.</p>
+<p>Vista real del módulo Utrecht Applicator Tool desplegado en la subsección «5. Ejecución» de 3D Slicer 5.13 <span class="citation" data-cites="Fedorov2012">(<a href="#/referencias-bibliográficas" role="doc-biblioref" onclick="">Fedorov et&nbsp;al. 2012</a>)</span> — commit <code>d1f7d71</code>, con <em>stub</em> de carga <code>524a272</code> y refinador híbrido <code>735ffc1</code>. El usuario ejecuta la Etapa 1 (botón azul) con refinamiento automático activado por defecto (casilla superior), puede volver a centrar la pose con un clic tras cualquier ajuste manual (botón naranja 1b) y, solo tras validar los tres planos MPR, lanza la reconstrucción de agujas V4 (botón verde 2). Ninguna imagen RM sale del equipo clínico.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1418,7 +1508,7 @@ UtrechtTool · Física Médica
 </div><div class="column" style="width:48%;">
 <h3 id="próximos-pasos">Próximos pasos</h3>
 <ul>
-<li><strong>Más casos con retracción</strong> (<span class="math inline">\Delta L &lt; -5\text{ mm}</span>) y deduplicación automática por MD5.</li>
+<li><strong>Más casos con retracción</strong> (<span class="math inline">\Delta L &lt; -5\text{ mm}</span>), sondas <strong><code>d = 4 mm</code></strong> (<code>4/14</code> hoy) y <code>slide_mm</code> en <code>pose_refiner.py</code>.</li>
 <li><strong>Geneva / Venezia:</strong> redefinir <em>keypoints</em> 3D en Etapa 1; <strong>alta transferibilidad</strong> local en Etapa 2.</li>
 <li><strong>Criterio <abbr title="Sistema de Planificación de Tratamientos">TPS</abbr>:</strong> <code>D90% CTV-HR &lt; 3%</code> y <code>D2cc OAR &lt; 2%</code>.</li>
 </ul>

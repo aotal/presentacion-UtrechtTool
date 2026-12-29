@@ -2,7 +2,7 @@
 title: "IA + Física Geométrica para Braquiterapia Utrecht en RM"
 subtitle: "Reconstrucción asistida en dos etapas: de la geometría analítica a la auditoría sin fuga"
 author: "UtrechtTool · Física Médica"
-date: "2026-12-27"
+date: "2026-12-29"
 lang: es
 bibliography: references.bib
 link-citations: true
@@ -151,7 +151,7 @@ Si alguien sale de esta charla recordando solo esta diapositiva, se lleva la ese
         <div class="arch-node primary">Bisagras + IU<small>θ₁, θ₂ (SO2) · FiLM</small></div>
       </div>
       <span class="arch-arr">→</span>
-      <div class="arch-node algo">Refinador local<small>IRLS, ~0,2 s</small></div>
+      <div class="arch-node algo">Refinador local<small>Híbrido SpT+IU</small></div>
       <span class="arch-arr">→</span>
       <div class="arch-node gate">Revisión humana<small>3D Slicer</small></div>
     </div>
@@ -464,7 +464,7 @@ Fijaos en la geometría antes de hablar de redes: los 6 puntos que se ven dentro
 :::
 
 ::: {.notes}
-La red da un buen punto de partida, pero remata la precisión un algoritmo determinista de cero parámetros entrenables. En cada punto de O1, O2 e IU abre un disco perpendicular, busca contraste pico-menos-anillo (o inverso sin *dummies*), descarta *outliers* de vejiga o recto mediante IRLS y encoge el radio de 8,5 a 1,8 mm. Si el contraste final no supera 0,25, se rechaza solo para nunca empeorar la red.
+La red da un buen punto de partida, pero remata la precisión un algoritmo determinista de cero parámetros entrenables. En cada punto de O1, O2 e IU abre un disco perpendicular, busca contraste pico-menos-anillo (o inverso sin *dummies*), descarta *outliers* de vejiga o recto mediante IRLS y encoge el radio de 8,5 a 1,8 mm. Si el contraste final no supera 0,25, se rechaza solo para nunca empeorar la red. Desde el commit `735ffc1`, si el canal IU diverge localmente — `9,54°–10,19°` en `Val-A`/`Val-B` —, cambia automáticamente a un **flujo híbrido desacoplado en 3 subpasos** que veremos en la diapositiva `3.11`.
 :::
 
 ## Ángulos de bisagra entre ovoides y cinemática IU
@@ -576,13 +576,51 @@ Mientras Kabsch SVD fija la orientación rígida global R del soporte sin pesos 
 Aquí cerramos la intuición geométrica de las cabezas articuladas en doble vista sincronizada sobre las mallas CAD reales de Elekta (`UtrechtConfiguration.json`, 0 PHI): en la lupa cenital (plano `X–Z` desde `+Y`) se ve la apertura real en tijera de las bisagras `OVOID1FIX` / `OVOID2FIX` — `θ₁ = +10°`, `θ₂ = −10°` ilustrativos exagerados —, y en la vista lateral 3/4 anatómica se aprecian tanto el desplazamiento axial `slide +11 mm` como el cabeceo `pitch −7°` ilustrativo — en el modelo real acotado a `±5°` — de la sonda IU teal por debajo de los colpostatos. Cada cambio articular desplaza los puntos clave y dispara un **nuevo reajuste rígido Kabsch SVD** [@Lawrence2019]: el primero es grande porque los ovoides + tallos concentran el 90 % del peso — `20,9 → 10,5 mm` —; el segundo es un micro-ajuste fino porque la IU pesa solo el 10 % — `6,8 → 0,0 mm` —. Matiz de transparencia: la red neuronal de Etapa 1 estima en una sola pasada *feed-forward*, `UNet → KPs → Kabsch → bisagras/IU`; el bucle iterativo mostrado ilustra didácticamente el acoplamiento físico entre articulaciones y pose rígida en cinemática directa y en `pose_refiner.py`.
 :::
 
+## Refinador híbrido desacoplado SpT + IU — 735ffc1
+
+:::: {.columns}
+::: {.column width="46%"}
+::: {.box-warning}
+**Diagnóstico en vivo — `Val-A` / `Val-B`**
+
+- `13/14` RM limpias (`145602`: `0,64/0,58/0,57`).
+- `d = 4 mm`: solo `4/14` (`2` limpios `15°`).
+- Error `IUT` vs `SpT`: **`9,54°–10,19°`** → `fc = +0,01`.
+:::
+
+::: {.box-agent}
+**3 subpasos — `pose_refiner.py`**
+
+1. Conjunto `O1+O2+IU` si contraste `≥ 0,45`.
+2. Si diverge → **`SpT` en `O1+O2`** → **`RollIU ±45°`, `PitchIU ±5°`** → pulido `4,0→2,4→1,4 mm`.
+:::
+:::
+::: {.column width="54%"}
+| Benchmark | `JOINT` `d1f7d71` | **Híbrido `735ffc1`** |
+| :--- | :---: | :---: |
+| **14 casos** `±10°` IU | `5,85° · 9,25 mm` | **`2,40° · 1,51 mm`** `13/14` |
+| **`081111`** control | Rechazado | **Rechazado · `0` FP** |
+| **`Val-A`** `145602` | `fc +0,01 · 5,51° · 10,49°` | **`fc +0,32 · 2,54° · 6,01°`** |
+| **Tests** | `3/3 OK` | **`4/4 OK`** |
+
+::: {.callout-warning}
+**Límite abierto:** aún sin optimizar `slide_mm` (`+9,43 mm` en `Val-A`); siguiente mejora prevista: `±12 mm`.
+:::
+:::
+::::
+
+::: {.notes}
+Esta actualización — commit `735ffc1`, tras corregir la carga en Slicer con el *stub* oculto `pose_refiner(ScriptedLoadableModule)` en `524a272` — nació directamente de la auditoría en vivo sobre `Val-A` `145602` y `Val-B` `132303` en `antonio-desktop`. Comprobamos que `13/14` RM tienen señal limpia en `O1`, `O2` e `IU` — solo `081111` es débil —, pero la cabeza `head_iu_kinematics` cometía un error angular local `IUT` vs `SpT` de `9,54°–10,19°` porque solo había `2` casos limpios `d = 4 mm, 15°` en entrenamiento (`145602` tiene además la curva IU más corta, `83,3 mm`). En modo conjunto, la IU actuaba como *outlier* y hacía caer `fc` a `+0,01`. Con el modo híbrido desacoplado de 3 subpasos — cinemática exacta de Elekta `compute_iu_transforms`, `RollIU ±45°` y `PitchIU ±5°` —, `Val-A` pasa a aceptarse — `fc = +0,32`, `SpT 5,51° → 2,54°`, `IUT 10,49° → 6,01°` — manteniendo `0` falsos positivos en `081111`. El siguiente paso abierto es optimizar también `slide_mm` acotado a `±12 mm`.
+:::
+
 ## Resultados Etapa 1: *warm-start* + refinador en CPU
 
 | Evaluación | Rotación | Pivote / IU | Estado |
 | :--- | :---: | :---: | :--- |
 | **14 casos (ep80):** `rot6d` → `kabsch_svd` | `6,13° →` **`1,73°`** | `17,15 →` **`3,14 mm`** | `live` |
 | **5-fold CV:** `kps6` vs `kps10_3d` | `8,22°` vs `8,95°` | `19,79` vs `23,37 mm` | `kps10` descartada |
-| **Refinador (14 casos perturbados)** | `5,97° →` **`0,35°`** | IU `6,18 →` **`0,88 mm`** | **`0` falsos pos.** |
+| **Refinador (14 casos, perturb. global)** | `5,97° →` **`0,35°`** | IU `6,18 →` **`0,88 mm`** | **`0` falsos pos.** |
+| **Híbrido `735ffc1` (global + `±10°` IU)** | `5,85° →` **`2,40°`** | IU `9,25 →` **`1,51 mm`** | `13/14` · **`0` FP** |
 | **`Val-A` no visto (0,45 + 0,16 s)** | `5,95° →` **`0,33°`** | `17,01 →` **`1,30 mm`** | Validado CPU |
 | **`Val-B` no visto (0,60 + 0,20 s)** | `6,69° →` **`0,40°`** | `17,19 →` **`1,25 mm`** | Validado CPU |
 
@@ -851,7 +889,7 @@ Cuando los conectores de la Etapa 1 llegan girados 6°, el cilindro de la Etapa 
 [Panel real de `Utrecht Applicator Tool` en 3D Slicer (`d1f7d71`, CPU local) · casilla de refinado automático, botón 1 (Etapa 1), botón 1b (pose_refiner.py) y botón 2 (agujas V4).]{.anim-caption}
 
 ::: {.notes}
-Vista real del módulo Utrecht Applicator Tool desplegado en la subsección «5. Ejecución» de 3D Slicer 5.13 [@Fedorov2012], commit d1f7d71. El usuario ejecuta la Etapa 1 (botón azul) con refinamiento automático activado por defecto (casilla superior), puede volver a centrar la pose con un clic tras cualquier ajuste manual (botón naranja 1b) y, solo tras validar los tres planos MPR, lanza la reconstrucción de agujas V4 (botón verde 2). Ninguna imagen RM sale del equipo clínico.
+Vista real del módulo Utrecht Applicator Tool desplegado en la subsección «5. Ejecución» de 3D Slicer 5.13 [@Fedorov2012] — commit `d1f7d71`, con *stub* de carga `524a272` y refinador híbrido `735ffc1`. El usuario ejecuta la Etapa 1 (botón azul) con refinamiento automático activado por defecto (casilla superior), puede volver a centrar la pose con un clic tras cualquier ajuste manual (botón naranja 1b) y, solo tras validar los tres planos MPR, lanza la reconstrucción de agujas V4 (botón verde 2). Ninguna imagen RM sale del equipo clínico.
 :::
 
 ## Demo Parte 1: preparación del caso y aplicador
@@ -938,7 +976,7 @@ El cumplimiento RGPD se resuelve manteniendo todo en la propia estación de Slic
 :::
 ::: {.column width="48%"}
 ### Próximos pasos
-- **Más casos con retracción** ($\Delta L < -5\text{ mm}$) y deduplicación automática por MD5.
+- **Más casos con retracción** ($\Delta L < -5\text{ mm}$), sondas **`d = 4 mm`** (`4/14` hoy) y `slide_mm` en `pose_refiner.py`.
 - **Geneva / Venezia:** redefinir *keypoints* 3D en Etapa 1; **alta transferibilidad** local en Etapa 2.
 - **Criterio <abbr title="Sistema de Planificación de Tratamientos">TPS</abbr>:** `D90% CTV-HR < 3%` y `D2cc OAR < 2%`.
 :::
