@@ -2,7 +2,7 @@
 title: "IA + Física Geométrica para Braquiterapia Utrecht en RM"
 subtitle: "Reconstrucción asistida en dos etapas: de la geometría analítica a la auditoría sin fuga"
 author: "UtrechtTool · Física Médica"
-date: "2026-12-29"
+date: "2026-12-30"
 lang: es
 bibliography: references.bib
 link-citations: true
@@ -164,11 +164,11 @@ Si alguien sale de esta charla recordando solo esta diapositiva, se lleva la ese
       <span class="arch-arr">→</span>
       <div class="arch-node primary">CNN 3D V4<small>Soft-Argmax 2D</small></div>
       <span class="arch-arr">→</span>
-      <div class="arch-node algo">Voladizo a₁=0<small>+ Newton arco</small></div>
+      <div class="arch-node algo">Voladizo a₁=0<small>+ needle_refiner</small></div>
       <span class="arch-arr">+</span>
       <div class="arch-node accent">Fusión MAP<small>+ PVE (s_z/√12)</small></div>
       <span class="arch-arr">→</span>
-      <div class="arch-node ok">QA + RTPLAN<small>0 PHI externo</small></div>
+      <div class="arch-node ok">QA + RTPLAN<small>exportador limpio</small></div>
     </div>
   </div>
 </div>
@@ -603,14 +603,14 @@ Aquí cerramos la intuición geométrica de las cabezas articuladas en doble vis
 | **`Val-A`** `145602` | `fc +0,01 · 5,51° · 10,49°` | **`fc +0,32 · 2,54° · 6,01°`** |
 | **Tests** | `3/3 OK` | **`4/4 OK`** |
 
-::: {.callout-warning}
-**Límite abierto:** aún sin optimizar `slide_mm` (`+9,43 mm` en `Val-A`); siguiente mejora prevista: `±12 mm`.
+::: {.callout-tip}
+**Actualizado `a5a379c` / `331f8c3`:** `slide_mm` / `TipIU` **ya se refina** en 1D acotado — `13/14`, **`8,00 → 1,74 mm`**, med. `1,22 mm` —.
 :::
 :::
 ::::
 
 ::: {.notes}
-Esta actualización — commit `735ffc1`, tras corregir la carga en Slicer con el *stub* oculto `pose_refiner(ScriptedLoadableModule)` en `524a272` — nació directamente de la auditoría en vivo sobre `Val-A` `145602` y `Val-B` `132303` en `antonio-desktop`. Comprobamos que `13/14` RM tienen señal limpia en `O1`, `O2` e `IU` — solo `081111` es débil —, pero la cabeza `head_iu_kinematics` cometía un error angular local `IUT` vs `SpT` de `9,54°–10,19°` porque solo había `2` casos limpios `d = 4 mm, 15°` en entrenamiento (`145602` tiene además la curva IU más corta, `83,3 mm`). En modo conjunto, la IU actuaba como *outlier* y hacía caer `fc` a `+0,01`. Con el modo híbrido desacoplado de 3 subpasos — cinemática exacta de Elekta `compute_iu_transforms`, `RollIU ±45°` y `PitchIU ±5°` —, `Val-A` pasa a aceptarse — `fc = +0,32`, `SpT 5,51° → 2,54°`, `IUT 10,49° → 6,01°` — manteniendo `0` falsos positivos en `081111`. El siguiente paso abierto es optimizar también `slide_mm` acotado a `±12 mm`.
+Esta actualización — commit `735ffc1`, tras corregir la carga en Slicer con el *stub* oculto `pose_refiner(ScriptedLoadableModule)` en `524a272` — nació directamente de la auditoría en vivo sobre `Val-A` `145602` y `Val-B` `132303` en `antonio-desktop`. Comprobamos que `13/14` RM tienen señal limpia en `O1`, `O2` e `IU` — solo `081111` es débil —, pero la cabeza `head_iu_kinematics` cometía un error angular local `IUT` vs `SpT` de `9,54°–10,19°` porque solo había `2` casos limpios `d = 4 mm, 15°` en entrenamiento (`145602` tiene además la curva IU más corta, `83,3 mm`). En modo conjunto, la IU actuaba como *outlier* y hacía caer `fc` a `+0,01`. Con el modo híbrido desacoplado de 3 subpasos — cinemática exacta de Elekta `compute_iu_transforms`, `RollIU ±45°` y `PitchIU ±5°` —, `Val-A` pasa a aceptarse — `fc = +0,32`, `SpT 5,51° → 2,54°`, `IUT 10,49° → 6,01°` — manteniendo `0` falsos positivos en `081111`. **Actualización posterior — `a5a379c` + `331f8c3` —:** el subpaso b ya refina también `slide_mm` / `TipIU` en 1D acotado — `13/14` aceptados, error medio `8,00 → 1,74 mm`, mediana `1,22 mm`; `TipIU` preservado en vivo en `Val-B`, `10,99 mm` —, y `synthesizeIntracavitaryChannelsFromPose()` ya lee `iu_kinematics` directamente.
 :::
 
 ## Resultados Etapa 1: *warm-start* + refinador en CPU
@@ -769,6 +769,40 @@ Más del 95% de la incertidumbre longitudinal proviene del espesor de corte de l
 Tres escenarios con la misma fórmula cerrada gaussiana. Punta nítida (σ_net = 1,2 mm): la RM corrige la retracción hasta 30,5 ± 1,1 mm. Punta difusa o artefacto (σ_net = 8,0 mm): el sistema se repliega con seguridad hacia la regla (34,2 ± 2,4 mm). Red sobreconfiada (σ_raw = 0,25 mm): la cota física `σ_PVE = 0,73 mm` frena la anchura mínima y da 29,9 ± 0,7 mm. Sobre el valor de `σ_tool = 2,5 mm`, Martin et al. [@AMartin2021] midieron `1,8 ± 1,4 mm` (máx `6,7 mm`) en agujas plásticas a 3 cm y Karius et al. [@Karius2026] reportaron `1,3 ± 0,4 mm` longitudinal en titanio con *template*, subrayando que en plástico resulta clave la localización directa en RM.
 :::
 
+## Refinador determinista de agujas — `needle_refiner.py`
+
+:::: {.columns}
+::: {.column width="46%"}
+::: {.box-agent}
+**Por qué — `147500c` · `331f8c3` · `2e534b4`**
+
+- V4 devolvía curvas muy rectas (`0,37–0,68 mm` vs. `1,2–5,2 mm`).
+- **2 GDL en voladizo `a₁ = 0`** sobre vacío oscuro (`2,42 ms/aguja` CPU).
+- Respeta siempre `L_nom` + **inversión Newton-Raphson**.
+- **Guarda anti-cruce** `3,5 mm`: `Val-B N2R` **`7,05 → 2,20 mm`**.
+:::
+
+::: {.callout-note}
+**Alertas simétricas sin tocar `L_nom`:** `possible_retraction` y `possible_longer_void` avisan al físico; **nunca** acortan una aguja solos.
+:::
+:::
+::: {.column width="54%"}
+| `84` agujas reales | Recta `L_nom` | **`needle_refiner`** |
+| :--- | :---: | :---: |
+| **Aceptadas** | — | **`64/84`** |
+| **Punta** med. / media | `2,91 / 3,69 mm` | **`1,87 / 2,71 mm`** |
+| **MTRE** med. / media | `1,16 / 1,51 mm` | **`0,81 / 1,20 mm`** |
+| **Lateral** `≤ 2,0 mm` | `46,4 %` | **`81,0 %`** |
+| **FP retracción** | — | **`0/84`** |
+
+[Tests unitarios: **`17/17 OK`** · Retracción sintética `+10 mm`: `33/53` detectadas — `62,3 %`.]{.anim-caption}
+:::
+::::
+
+::: {.notes}
+En vivo sobre `Val-B` `132303`, `NeedleTrajectoryNet` V4 predecía deflexiones muy conservadoras — `0,37–0,68 mm` frente a curvaturas reales de `1,2–5,2 mm` — y un fallo silencioso podía degradar a agujas rectas sin avisar. El nuevo `needle_refiner.py` — `147500c`, `331f8c3`, `2e534b4` — optimiza `dx, dy` en voladizo `a₁ = 0` sobre el vacío oscuro en `2,42 ms/aguja` CPU, preservando estrictamente `L_nom` mediante Newton-Raphson y evitando saltos hacia agujas vecinas — `neighbor_curves_ras`, `3,5 mm`: `Val-B N2R` bajó de `7,05` a `2,20 mm` —. En las 84 agujas reales, el error lateral cae de `2,56` a `1,39 mm` — `81,0 % ≤ 2 mm` —, con `0/84` falsas alertas de retracción. Si falla la CNN, la interfaz ahora lo avisa explícitamente con `[FALLBACK recta: ...]`.
+:::
+
 ## Etapa 2 en 3D Slicer (`Val-B`, 132303): caso típico OOF y ROI
 
 ::: {.content-visible when-format="html"}
@@ -791,13 +825,13 @@ Tres escenarios con la misma fórmula cerrada gaussiana. Punta nítida (σ_net =
 Captura real en 3D Slicer 5.13 usando un modelo Fold 1 entrenado en `raptor` sin ver nunca `132303` (0 % de fuga también en Etapa 2, sin tocar los pesos desplegados en `models/`). El prisma azul translúcido muestra el volumen exacto de `24×24×50 mm` (32×32×32 vóxeles) recortado a lo largo del canal `1R` (deflexión lateral real de 5,15 mm). En sagital y axial se aprecian los vacíos de señal oscuros de las 6 agujas junto a la sonda IU; la predicción V4 OOF (naranja) sigue de cerca el GT verde (media en las 6 agujas de 132303: punta 3,30 mm, MTRE 1,33 mm vs. recta nominal 3,41 mm).
 :::
 
-## Etapa 2 en 3D Slicer (IU6RectaO20N30): retracción severa OOF
+## Auditoría forense MPR: `IU6RectaO20N30` (Fold 3 OOF)
 
 ::: {.content-visible when-format="html"}
 
 ```{=html}
 <div style="display:flex;justify-content:center;align-items:center;width:100%;flex:0 0 auto;margin-top:0.2rem;">
-  <img src="assets/fig_slicer_e2_fold3_oof.png" alt="Agujas V4 out-of-fold en 3D Slicer sobre el caso de retracción severa IU6RectaO20N30 (Fold 3, 0 por ciento de fuga): lado derecho normal frente a agujas izquierdas retraídas de menos 10,8 a menos 12,5 mm donde tanto la recta nominal como V4 OOF sobrepasan la punta GT real" style="display:block;max-width:100%;width:auto;height:auto;max-height:720px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;box-shadow:0 6px 20px rgba(15,23,42,0.06);">
+  <img src="assets/fig_slicer_e2_fold3_oof.png" alt="Auditoría forense MPR sobre IU6RectaO20N30 Fold 3 OOF: la anotación GT antigua era parcial en las agujas izquierdas mientras el vacío oscuro real cruza hasta 30 mm y el RTPLAN clínico planificó 35 mm" style="display:block;max-width:100%;width:auto;height:auto;max-height:720px;object-fit:contain;border-radius:10px;border:1px solid #E2E8F0;box-shadow:0 6px 20px rgba(15,23,42,0.06);">
 </div>
 ```
 
@@ -807,10 +841,10 @@ Captura real en 3D Slicer 5.13 usando un modelo Fold 1 entrenado en `raptor` sin
 ![](assets/fig_slicer_e2_fold3_oof.png){width="95%"}
 :::
 
-[**Retracción severa sin fuga (`IU6RectaO20N30`, Fold 3 OOF)** · En `1L–3L` (retraídas −10,8 a −12,5 mm), **ni siquiera la cabeza visual (L_vis ≈ 30,2 mm) detecta el acortamiento**: por eso urgen más casos retraídos.]{.anim-caption}
+[**Auditoría forense · `IU6RectaO20N30`, Fold 3 OOF** · **No había retracción real:** `12/12` agujas llegan a `~30 mm` (anotación distal incompleta) y **`RTPLAN.dcm` planificó `35 mm`**, no `30 mm` — `−4,18 %` en `D90` si se usa `30 mm`.]{.anim-caption}
 
 ::: {.notes}
-Contraste honesto 100 % sin fuga (Fold 3 OOF entrenado en `raptor` excluyendo `IU6RectaO20N30` y `IUCurvaO20N30`, registro exacto con residuo 0,00 mm). Lado derecho normal (`1R–3R`, ΔL entre −1,75 y +0,92 mm): V4 OOF queda en 1,82–3,77 mm de punta. Lado izquierdo retraído (`1L: −10,78 mm`, `2L: −10,72 mm`, `3L: −12,48 mm`): el prisma ROI de 50 mm en `3L` y el corte axial +5 mm sobre la punta GT demuestran visualmente que la cabeza visual 1D predice `L_vis = 29,77–30,51 mm` y sobrepasa la punta real en 10,9–12,7 mm. Hallazgo clave: no falla solo por el *prior* de regla, sino porque con un solo otro paciente muy retraído en entrenamiento la red aún no ha visto suficientes retracciones severas.
+¡Gran hallazgo de la auditoría forense MPR — `AUDITORIA_ETIQUETAS_PUNTO_1_1.md` — y de la validación `RTPLAN` — `VALIDACION_DOSIMETRICA_TG43_PUNTO_1_2.md` —! Al principio parecían retracciones severas de `−10,8` a `−12,5 mm` porque el `L_fit` del archivo antiguo era `16,3–23,1 mm`. Al revisar directamente los cortes longitudinales MPR y los perfiles de vacío oscuro de `IU6RectaO20N30` e `IUCurvaO20N30`, se confirmó que **las 12/12 agujas llegan físicamente hasta ~30 mm** — el problema era anotación distal incompleta —. Además, al cruzar con **`RTPLAN.dcm`**, en `IU6RectaO20N30` la longitud clínica planificada era **`35,0 mm`**, no `30 mm` — usar `30 mm` causaría `−4,18 %` en `HR-CTV D90` y `−3,82 %` en `Sigmoid D2cc` —. Por eso nunca dejamos que el sistema acorte `L_nom` automáticamente.
 :::
 
 # Módulo 4: Auditoría, Clínica y Hoja de Ruta
@@ -870,6 +904,38 @@ Las cifras de noviembre (94,4%) estaban infladas por 1 RM duplicada en 15 carpet
 Cuando los conectores de la Etapa 1 llegan girados 6°, el cilindro de la Etapa 2 entra oblicuo y la punta empeora a 4–6 mm. Intercalar solo 0,2 s de refinamiento determinista baja `Val-A` a 1,98 mm y `Val-B` a 3,63 mm en CPU local. Transparencia de evaluación: ambos casos son no vistos (*hold-out* real con `split_train_val`, val_ratio=0.2 y seed=42) para la Etapa 1 (heatmap_kabsch_ep80), y `pose_refiner.py` es determinista (0 parámetros entrenables). Las columnas V4 muestran el comportamiento en cascada del *checkpoint* final `needle_model_v4_cnn.pth` (entrenado en los 14 casos únicos); para las cifras estrictamente fuera de muestra de Etapa 2 debe citarse el `5-fold CV` de la diapositiva 5.2 (V4: 34,5% ≤ 2 mm; Fold 1/2/4/5: 2,25–3,17 mm; Fold 3: 6,19 mm).
 :::
 
+## Validación dosimétrica TG-43U1 · `n = 14`, `1,5 T` y `3,0 T`
+
+:::: {.columns}
+::: {.column width="54%"}
+| Error mediano vs. Oncentra | Recta `L_rt` | **`needle_refiner`** |
+| :--- | :---: | :---: |
+| **`HR-CTV D90`** | `+1,81 %` | **`+0,86 %`** |
+| **`Bladder D2cc`** | `+0,67 %` | **`+0,17 %`** |
+| **`Rectum D2cc`** | `−0,01 %` | **`−0,01 %`** |
+| **`Sigmoid D2cc`** | `+0,15 %` | **`+0,49 %`** |
+
+[Motor `mHDR-v2` vs. `RTDOSE`: **`max |err| ≤ 0,37 %`** · `56/56` DVH · `42/42` OARs `≤ 2,17 %`.]{.anim-caption}
+:::
+::: {.column width="46%"}
+::: {.box-agent}
+**Cohorte `GE Signa HDxt` · `0` PHI**
+
+- **`6 × 1,5 T` + `8 × 3,0 T`**: resultado dosimétrico **equivalente**.
+- Paradas 3D — `84` agujas: **`1,93 → 1,65 mm`**.
+- `tipoffset` real: **`6,0–6,5 mm`** · `~0,6 %/mm` en `D90`.
+:::
+
+::: {.callout-warning}
+**Hallazgos físicos:** revisar `CAD_tip` de `C1/C2` ~`2,2 mm` y profundidad real de **`O25`** — `132303`, `081111`: vacío `+8–10 mm`.
+:::
+:::
+::::
+
+::: {.notes}
+Validación dosimétrica completa sobre los `14/14` casos clínicos reales anonimizados según DICOM PS 3.15 Anexo E — `audit-phi`: `PASS 782/782`, `0` hallazgos PHI, fuera de Git —. El motor propio **AAPM TG-43U1 `mHDR-v2`, `^{192}Ir`** reproduce `56/56` métricas DVH dentro de `≤ 0,37 %` frente a Oncentra `RTDOSE`. Manteniendo exactamente los tiempos de parada clínicos, **`needle_refiner.py`** reduce a la mitad el error mediano en `HR-CTV D90` — `+1,81 % → +0,86 %` — y por `4×` en `Bladder D2cc` — `+0,67 % → +0,17 %` —, cumpliendo en `42/42` métricas de OARs — `max 2,17 %` — y en `10/14` casos para `HR-CTV D90` — `≤ 1,51 %` —. Sorpresa muy útil de los metadatos DICOM: todos provienen del mismo `GE Signa HDxt` pero combinan **`6` casos `1,5 T` y `8` casos `3,0 T`**, con exactitud dosimétrica equivalente — `HR-CTV` abs. medio `1,16 %` vs. `1,57 %` —. Quedan tres comprobaciones físicas de comisionado: el *offset* de `C1/C2 CAD_tip` — `~2,2 mm`, que baja `Bladder` de `+2,78 %` a `+1,27 %` en `full_cal_CAD` —, el `tipoffset = 6,0–6,5 mm` con película radiocrómica — `±1 mm`/año — y la extensión extra del vacío en los dos casos **`O25`**: `132303` confirmado `45 mm` vs `40 mm` en `RTPLAN` y `081111`.
+:::
+
 ## Interfaz real en 3D Slicer: flujo en tres clics
 
 ::: {.content-visible when-format="html"}
@@ -889,7 +955,7 @@ Cuando los conectores de la Etapa 1 llegan girados 6°, el cilindro de la Etapa 
 [Panel real de `Utrecht Applicator Tool` en 3D Slicer (`d1f7d71`, CPU local) · casilla de refinado automático, botón 1 (Etapa 1), botón 1b (pose_refiner.py) y botón 2 (agujas V4).]{.anim-caption}
 
 ::: {.notes}
-Vista real del módulo Utrecht Applicator Tool desplegado en la subsección «5. Ejecución» de 3D Slicer 5.13 [@Fedorov2012] — commit `d1f7d71`, con *stub* de carga `524a272` y refinador híbrido `735ffc1`. El usuario ejecuta la Etapa 1 (botón azul) con refinamiento automático activado por defecto (casilla superior), puede volver a centrar la pose con un clic tras cualquier ajuste manual (botón naranja 1b) y, solo tras validar los tres planos MPR, lanza la reconstrucción de agujas V4 (botón verde 2). Ninguna imagen RM sale del equipo clínico.
+Vista real del módulo Utrecht Applicator Tool desplegado en la subsección «5. Ejecución» de 3D Slicer 5.13 [@Fedorov2012] — commit `d1f7d71`, actualizado a `1c06189`: *stub* `524a272`, refinador híbrido `735ffc1` + `slide_mm` `a5a379c`, `needle_refiner.py` `147500c`, auto-centrado ROI `FOV > 165 mm`, semáforo QA tricolor, aviso explícito `[FALLBACK recta: ...]`, checkpoint limpio de `12,29 MB` y `rtplan_exporter.py`. El usuario ejecuta la Etapa 1 (botón azul) con refinamiento automático activado por defecto (casilla superior), puede volver a centrar la pose con un clic tras cualquier ajuste manual (botón naranja 1b) y, solo tras validar los tres planos MPR, lanza la reconstrucción de agujas V4 (botón verde 2). Ninguna imagen RM sale del equipo clínico.
 :::
 
 ## Demo Parte 1: preparación del caso y aplicador
@@ -945,18 +1011,18 @@ Vídeo silencioso de 49 s montado con capturas reales de 3D Slicer 5.13 sobre `V
 :::: {.columns}
 ::: {.column width="50%"}
 ### Flujo *human-in-the-loop*
-1. Inferencia **100 % en CPU local** (0 <abbr title="Información Personal Protegida">PHI</abbr> externo).
-2. Revisar **Etapa 1 + Paso 1b** en 3 planos.
-3. Registrar `L_nom` ($\sigma_{\text{tool}}=2{,}5\text{ mm}$).
-4. Revisar semáforo QA de **Etapa 2** antes de exportar `RTPLAN`.
+1. Inferencia **100 % en CPU local** (checkpoint `12,29 MB`, `0` <abbr title="Información Personal Protegida">PHI</abbr> externo).
+2. Revisar **Etapa 1 + Paso 1b** — `SpT + IU + slide_mm` — en 3 planos.
+3. Registrar `L_nom` ($\sigma_{\text{tool}}=2{,}5\text{ mm}$) + `needle_refiner.py`.
+4. **Semáforo QA tricolor** y `rtplan_exporter.py` limpio (*microSelectron*).
 :::
 ::: {.column width="50%"}
 ::: {.callout-caution}
 **Puertas de seguridad obligatorias**
 
-- Verificar ausencia de inversión 180° y cruces no físicos.
-- Inspeccionar cada punta con $|\Delta L| > 5\text{ mm}$ y comprobar $R_{\min}\ge 15\text{ mm}$.
-- Guardar `*_utrecht_session.json` para auditar *warm-start* vs. plan aprobado.
+- Confirmar ausencia de inversión 180°, cruces y alertas de retracción/vacío largo.
+- Comprobar $R_{\min}\ge 15\text{ mm}$ y validar **`O25`** / `tipoffset` anual `±1 mm`.
+- **Commit `1c06189`:** eliminada `RPPlantilla.dcm` con PHI; auditoría **`PASS 782/782`**.
 :::
 :::
 ::::
@@ -976,9 +1042,9 @@ El cumplimiento RGPD se resuelve manteniendo todo en la propia estación de Slic
 :::
 ::: {.column width="48%"}
 ### Próximos pasos
-- **Más casos con retracción** ($\Delta L < -5\text{ mm}$), sondas **`d = 4 mm`** (`4/14` hoy) y `slide_mm` en `pose_refiner.py`.
-- **Geneva / Venezia:** redefinir *keypoints* 3D en Etapa 1; **alta transferibilidad** local en Etapa 2.
-- **Criterio <abbr title="Sistema de Planificación de Tratamientos">TPS</abbr>:** `D90% CTV-HR < 3%` y `D2cc OAR < 2%`.
+- **Corto plazo:** verificar `CAD_tip C1/C2` ~`2,2 mm`, `tipoffset ±1 mm` y profundidad real **`O25`**.
+- **Cohorte (`+22–26` casos):** ovoides `O25/O30`, sondas **`Ø4 mm` / `45°`**, agujas **`N4/N5`**.
+- **Geneva / Venezia:** *fine-tuning* Etapa 1; alta transferibilidad local en Etapa 2.
 :::
 ::::
 
